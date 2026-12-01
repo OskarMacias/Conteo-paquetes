@@ -22,6 +22,7 @@
       --primary-color: #2563eb;
       --success-color: #16a34a;
       --danger-color: #dc2626;
+      --warning-color: #d97706;
       --bg-color: #f1f5f9;
       --card-bg: #ffffff;
       --text-color: #0f172a;
@@ -226,18 +227,120 @@
 
     .btn-delete:hover { background: #b91c1c; }
 
-    .migration-bar {
+    .history-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 10px;
-      background-color: #e0f2fe;
-      border: 1px solid #bae6fd;
-      padding: 12px 16px;
+    }
+
+    .btn-merge {
+      background-color: #f59e0b;
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-merge:hover { background-color: #d97706; }
+
+    /* MODAL / RECUADRO DE CONFIRMACIÓN PARA SUMAR O ACTUALIZAR */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(15, 23, 42, 0.65);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      z-index: 1000;
+    }
+
+    .modal-box {
+      background: #ffffff;
+      border-radius: 12px;
+      max-width: 460px;
+      width: 100%;
+      padding: 24px;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
+      border: 1px solid var(--border-color);
+    }
+
+    .modal-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #1e293b;
+      margin: 0 0 10px 0;
+    }
+
+    .modal-desc {
+      font-size: 0.95rem;
+      color: #475569;
+      margin-bottom: 14px;
+      line-height: 1.4;
+    }
+
+    .conflict-list {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
       border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 18px;
       font-size: 0.9rem;
     }
+
+    .conflict-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 0;
+      border-bottom: 1px dashed #cbd5e1;
+    }
+    .conflict-item:last-child { border-bottom: none; }
+
+    .modal-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn-sum {
+      background-color: var(--success-color);
+      color: white;
+      border: none;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-sum:hover { background-color: #15803d; }
+
+    .btn-replace {
+      background-color: var(--primary-color);
+      color: white;
+      border: none;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-replace:hover { background-color: #1d4ed8; }
+
+    .btn-cancel {
+      background-color: #e2e8f0;
+      color: #334155;
+      border: none;
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-cancel:hover { background-color: #cbd5e1; }
   </style>
 </head>
 <body>
@@ -246,12 +349,6 @@
     <div class="header-bar">
       <h1 style="margin:0;">📦 Registro e Historial de Paquetes</h1>
       <span id="syncStatus" class="sync-badge">⏳ Conectando a la nube...</span>
-    </div>
-
-    <!-- AVISO DE MIGRACIÓN (Solo aparece si hay datos locales sin subir) -->
-    <div id="migrationBanner" class="migration-bar" style="display:none;">
-      <span>📱 Tienes registros guardados en este dispositivo. ¿Deseas subirlos a la nube para verlos en todos lados?</span>
-      <button type="button" class="btn" style="padding: 6px 14px; font-size: 0.9rem;" onclick="migrateLocalData()">Subir historial a la nube</button>
     </div>
 
     <!-- FORMULARIO DE REGISTRO -->
@@ -333,7 +430,10 @@
 
     <!-- TABLA DE HISTORIAL -->
     <div class="card">
-      <h2>Historial de Registros</h2>
+      <div class="history-header">
+        <h2 style="margin:0;">Historial de Registros</h2>
+        <button id="btnMergeDuplicates" type="button" class="btn-merge" style="display:none;" onclick="mergeDuplicateDates()">⚠️ Unificar fechas duplicadas</button>
+      </div>
       <div style="overflow-x:auto;">
         <table>
           <thead>
@@ -360,6 +460,22 @@
     </div>
   </div>
 
+  <!-- RECUADRO EMERGENTE PARA SUMAR O ACTUALIZAR -->
+  <div id="conflictModal" class="modal-overlay">
+    <div class="modal-box">
+      <h3 class="modal-title">⚠️ Registro existente en esta fecha</h3>
+      <p class="modal-desc" id="modalDescText">
+        Ya hay cantidades capturadas para este día. ¿Deseas <strong>sumar</strong> la nueva captura o <strong>actualizar (reemplazar)</strong> a esta nueva cantidad?
+      </p>
+      <div class="conflict-list" id="conflictDetailsList"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-sum" onclick="resolveConflict('sum')">➕ Sumar a la cantidad existente</button>
+        <button type="button" class="btn-replace" onclick="resolveConflict('replace')">🔄 Actualizar (reemplazar) cantidad</button>
+        <button type="button" class="btn-cancel" onclick="closeConflictModal()">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // CONFIGURACIÓN DE TU PROYECTO FIREBASE
     const firebaseConfig = {
@@ -378,6 +494,19 @@
     const recordsRef = db.ref('historial_paquetes');
 
     let records = [];
+    let pendingConflict = null;
+
+    const fieldLabels = {
+      oskar: 'Oskar Macías',
+      damaris: 'Damaris Vega',
+      zahory: 'Zahory Garcia',
+      isabel: 'Isabel Villa',
+      paul: 'Paul Chavez',
+      lorena: 'Lorena Gutierrez',
+      selene: 'Selene Berreaza',
+      firmados: 'Firmados',
+      anomalias: 'Anomalías'
+    };
 
     function getTodayFormatted() {
       const now = new Date();
@@ -388,38 +517,6 @@
     }
 
     document.getElementById('regDate').value = getTodayFormatted();
-
-    // Verificar si hay datos antiguos en localStorage para ofrecer migrarlos
-    const localBackup = JSON.parse(localStorage.getItem('packageRecords')) || [];
-    if (localBackup.length > 0) {
-      document.getElementById('migrationBanner').style.display = 'flex';
-    }
-
-    function migrateLocalData() {
-      if (!confirm(`Se subirán ${localBackup.length} registros guardados en este dispositivo a la nube. ¿Continuar?`)) return;
-      
-      localBackup.forEach(item => {
-        const recordId = String(item.id || Date.now() + Math.floor(Math.random() * 1000));
-        recordsRef.child(recordId).set({
-          id: recordId,
-          date: item.date,
-          oskar: item.oskar || 0,
-          damaris: item.damaris || 0,
-          zahory: item.zahory || 0,
-          isabel: item.isabel || 0,
-          paul: item.paul || 0,
-          lorena: item.lorena || 0,
-          selene: item.selene || 0,
-          firmados: item.firmados || 0,
-          anomalias: item.anomalias || 0,
-          total: item.total || 0
-        });
-      });
-
-      localStorage.removeItem('packageRecords');
-      document.getElementById('migrationBanner').style.display = 'none';
-      alert('¡Historial subido a la nube correctamente!');
-    }
 
     // Escuchar cambios en tiempo real desde cualquier dispositivo
     recordsRef.on('value', (snapshot) => {
@@ -440,7 +537,16 @@
       }
 
       records.sort((a, b) => new Date(b.date) - new Date(a.date));
-      
+
+      // Verificar si existen fechas duplicadas para mostrar el botón de unificar
+      const dateCounts = {};
+      let hasDuplicates = false;
+      records.forEach(r => {
+        dateCounts[r.date] = (dateCounts[r.date] || 0) + 1;
+        if (dateCounts[r.date] > 1) hasDuplicates = true;
+      });
+      document.getElementById('btnMergeDuplicates').style.display = hasDuplicates ? 'inline-block' : 'none';
+
       const currentSelectVal = document.getElementById('fortnightSelect').value;
       populateFortnightDropdown();
       if (currentSelectVal) {
@@ -454,53 +560,183 @@
       console.error("Error Firebase:", error);
     });
 
-    // Guardar nuevo registro en Firebase
+    // Envío del formulario con detección de fecha existente y conflictos
     const form = document.getElementById('deliveryForm');
     form.addEventListener('submit', function(e) {
       e.preventDefault();
 
       const date = document.getElementById('regDate').value;
-      const oskar = parseInt(document.getElementById('oskar').value) || 0;
-      const damaris = parseInt(document.getElementById('damaris').value) || 0;
-      const zahory = parseInt(document.getElementById('zahory').value) || 0;
-      const isabel = parseInt(document.getElementById('isabel').value) || 0;
-      const paul = parseInt(document.getElementById('paul').value) || 0;
-      const lorena = parseInt(document.getElementById('lorena').value) || 0;
-      const selene = parseInt(document.getElementById('selene').value) || 0;
-      const firmados = parseInt(document.getElementById('firmados').value) || 0;
-      const anomalias = parseInt(document.getElementById('anomalias').value) || 0;
+      const incoming = {
+        oskar: parseInt(document.getElementById('oskar').value) || 0,
+        damaris: parseInt(document.getElementById('damaris').value) || 0,
+        zahory: parseInt(document.getElementById('zahory').value) || 0,
+        isabel: parseInt(document.getElementById('isabel').value) || 0,
+        paul: parseInt(document.getElementById('paul').value) || 0,
+        lorena: parseInt(document.getElementById('lorena').value) || 0,
+        selene: parseInt(document.getElementById('selene').value) || 0,
+        firmados: parseInt(document.getElementById('firmados').value) || 0,
+        anomalias: parseInt(document.getElementById('anomalias').value) || 0
+      };
 
-      const total = oskar + damaris + zahory + isabel + paul + lorena + selene + firmados;
-      const newId = String(Date.now());
+      // Buscar si ya existe un registro con esa misma fecha
+      const existingRecord = records.find(r => r.date === date);
 
-      recordsRef.child(newId).set({
-        id: newId,
+      if (!existingRecord) {
+        // No existe la fecha: crear nuevo registro
+        saveRecordToFirebase(null, date, incoming);
+      } else {
+        // La fecha YA existe: verificar si algún campo con valor nuevo > 0 ya tenía valor > 0
+        const conflicts = [];
+        Object.keys(incoming).forEach(key => {
+          const oldVal = existingRecord[key] || 0;
+          const newVal = incoming[key];
+          if (newVal > 0 && oldVal > 0) {
+            conflicts.push({
+              key,
+              label: fieldLabels[key],
+              oldVal,
+              newVal
+            });
+          }
+        });
+
+        if (conflicts.length > 0) {
+          // Mostrar recuadro emergente para preguntar si suma o actualiza
+          pendingConflict = {
+            existingRecord,
+            date,
+            incoming
+          };
+          showConflictModal(date, conflicts);
+        } else {
+          // Solo se están llenando usuarios que estaban en 0: combinar directamente
+          const merged = {};
+          Object.keys(incoming).forEach(key => {
+            merged[key] = (existingRecord[key] || 0) + incoming[key];
+          });
+          saveRecordToFirebase(existingRecord.firebaseKey, date, merged);
+        }
+      }
+    });
+
+    function showConflictModal(date, conflicts) {
+      document.getElementById('modalDescText').innerHTML = `En la fecha <strong>${date}</strong> ya existe captura en los siguientes usuarios. ¿Deseas <strong>sumar</strong> la nueva captura o <strong>actualizar</strong> a la nueva cantidad?`;
+      
+      const listContainer = document.getElementById('conflictDetailsList');
+      listContainer.innerHTML = conflicts.map(c => `
+        <div class="conflict-item">
+          <span><strong>${c.label}</strong></span>
+          <span>Actual: <strong>${c.oldVal}</strong> → Nuevo: <strong>${c.newVal}</strong></span>
+        </div>
+      `).join('');
+
+      document.getElementById('conflictModal').style.display = 'flex';
+    }
+
+    function closeConflictModal() {
+      document.getElementById('conflictModal').style.display = 'none';
+      pendingConflict = null;
+    }
+
+    function resolveConflict(mode) {
+      if (!pendingConflict) return;
+      const { existingRecord, date, incoming } = pendingConflict;
+      const finalData = {};
+
+      Object.keys(incoming).forEach(key => {
+        const oldVal = existingRecord[key] || 0;
+        const newVal = incoming[key];
+
+        if (newVal === 0) {
+          // Si en el formulario quedó en 0, conservar lo que ya tenía ese usuario
+          finalData[key] = oldVal;
+        } else if (mode === 'sum') {
+          finalData[key] = oldVal + newVal;
+        } else if (mode === 'replace') {
+          finalData[key] = newVal;
+        }
+      });
+
+      saveRecordToFirebase(existingRecord.firebaseKey, date, finalData);
+      closeConflictModal();
+    }
+
+    function saveRecordToFirebase(firebaseKey, date, values) {
+      const total = values.oskar + values.damaris + values.zahory + values.isabel +
+                    values.paul + values.lorena + values.selene + values.firmados;
+
+      const targetKey = firebaseKey || String(Date.now());
+
+      recordsRef.child(targetKey).set({
+        id: targetKey,
         date,
-        oskar,
-        damaris,
-        zahory,
-        isabel,
-        paul,
-        lorena,
-        selene,
-        firmados,
-        anomalias,
+        ...values,
         total
       }).then(() => {
-        document.getElementById('oskar').value = 0;
-        document.getElementById('damaris').value = 0;
-        document.getElementById('zahory').value = 0;
-        document.getElementById('isabel').value = 0;
-        document.getElementById('paul').value = 0;
-        document.getElementById('lorena').value = 0;
-        document.getElementById('selene').value = 0;
-        document.getElementById('firmados').value = 0;
-        document.getElementById('anomalias').value = 0;
-        document.getElementById('regDate').value = getTodayFormatted();
+        resetFormInputs();
       }).catch((err) => {
-        alert("Error al guardar en la nube. Verifica que hayas activado Realtime Database en Firebase.");
+        alert("Error al guardar en la nube. Verifica tu conexión.");
+        console.error(err);
       });
-    });
+    }
+
+    function resetFormInputs() {
+      document.getElementById('oskar').value = 0;
+      document.getElementById('damaris').value = 0;
+      document.getElementById('zahory').value = 0;
+      document.getElementById('isabel').value = 0;
+      document.getElementById('paul').value = 0;
+      document.getElementById('lorena').value = 0;
+      document.getElementById('selene').value = 0;
+      document.getElementById('firmados').value = 0;
+      document.getElementById('anomalias').value = 0;
+      document.getElementById('regDate').value = getTodayFormatted();
+    }
+
+    // Unifica filas repetidas que ya existían en la base de datos
+    function mergeDuplicateDates() {
+      if (!confirm('Se combinarán en una sola fila los registros que tengan la misma fecha sumando sus cantidades. ¿Deseas continuar?')) return;
+
+      const groupedByDate = {};
+      records.forEach(r => {
+        if (!groupedByDate[r.date]) {
+          groupedByDate[r.date] = [];
+        }
+        groupedByDate[r.date].push(r);
+      });
+
+      Object.keys(groupedByDate).forEach(date => {
+        const list = groupedByDate[date];
+        if (list.length > 1) {
+          const combined = {
+            oskar: 0, damaris: 0, zahory: 0, isabel: 0,
+            paul: 0, lorena: 0, selene: 0, firmados: 0, anomalias: 0
+          };
+
+          list.forEach(item => {
+            Object.keys(combined).forEach(k => {
+              combined[k] += (item[k] || 0);
+            });
+          });
+
+          const total = combined.oskar + combined.damaris + combined.zahory + combined.isabel +
+                        combined.paul + combined.lorena + combined.selene + combined.firmados;
+
+          // Guardar todo en el primer registro y eliminar los sobrantes
+          const keepKey = list[0].firebaseKey;
+          recordsRef.child(keepKey).set({
+            id: keepKey,
+            date,
+            ...combined,
+            total
+          });
+
+          for (let i = 1; i < list.length; i++) {
+            recordsRef.child(list[i].firebaseKey).remove();
+          }
+        }
+      });
+    }
 
     function getFortnightRange(d = new Date()) {
       const year = d.getFullYear();
