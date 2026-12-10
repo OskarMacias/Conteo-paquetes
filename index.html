@@ -534,9 +534,9 @@
         <button type="button" onclick="cancelEditMode()" style="background:#92400e; color:white; border:none; padding:4px 10px; border-radius:6px; cursor:pointer; font-size:0.8rem;">Cancelar edición</button>
       </div>
 
-      <!-- AVISO DE ARRASTRE DE ANOMALÍAS DEL DÍA ANTERIOR -->
+      <!-- AVISO DE ARRASTRE DE PENDIENTES DEL DÍA ANTERIOR -->
       <div id="carryoverBanner" class="carryover-banner">
-        <span id="carryoverBannerText">🔄 El día anterior quedaron anomalías pendientes.</span>
+        <span id="carryoverBannerText">🔄 El día anterior quedaron paquetes pendientes en bodega.</span>
         <button type="button" id="applyCarryoverBtn" style="background:#d97706; color:white; border:none; padding:5px 12px; border-radius:6px; cursor:pointer; font-size:0.82rem; font-weight:600;">Sumar al inventario de hoy</button>
       </div>
 
@@ -545,14 +545,14 @@
         <div class="top-form-row">
           <div>
             <label for="regDate">📅 Fecha del Registro:</label>
-            <input type="date" id="regDate" required onchange="checkPreviousDayAnomalies()">
+            <input type="date" id="regDate" required onchange="checkPreviousDayCarryover()">
           </div>
           <div class="arrived-box">
             <label for="llegaron">📥 Llegaron Hoy (Mañana):</label>
             <input type="number" id="llegaron" inputmode="numeric" min="0" placeholder="0" oninput="updateLiveBalance()">
           </div>
           <div class="carryover-box">
-            <label for="rezagoAyer">🔄 Rezago / Anomalías Ayer:</label>
+            <label for="rezagoAyer">🔄 Rezago Ayer (Anom. + Mal Clas.):</label>
             <input type="number" id="rezagoAyer" inputmode="numeric" min="0" placeholder="0" oninput="updateLiveBalance()">
           </div>
         </div>
@@ -598,10 +598,10 @@
           </div>
         </div>
 
-        <div class="section-divider">2. Paquetes No Entregados / Incidencias (Cierre)</div>
+        <div class="section-divider">2. Salidas a Bodega y Pendientes para Mañana (Cierre)</div>
         <div class="user-inputs">
           <div class="user-box return-box">
-            <label for="devoluciones">↩️ Devoluciones</label>
+            <label for="devoluciones">↩️ Devueltos Hoy (Salen de bodega)</label>
             <input type="number" id="devoluciones" inputmode="numeric" min="0" placeholder="0" oninput="updateLiveBalance()">
           </div>
           <div class="user-box rejected-box">
@@ -609,11 +609,11 @@
             <input type="number" id="rechazados" inputmode="numeric" min="0" placeholder="0" oninput="updateLiveBalance()">
           </div>
           <div class="user-box misclass-box">
-            <label for="malClasificados">🔀 Mal Clasificados</label>
+            <label for="malClasificados">🔀 Mal Clas. Hoy (Van mañana)</label>
             <input type="number" id="malClasificados" inputmode="numeric" min="0" placeholder="0" oninput="updateLiveBalance()">
           </div>
           <div class="user-box anomaly-box">
-            <label for="anomalias">⚠️ Anomalías (Pasan a mañana/dev)</label>
+            <label for="anomalias">⚠️ Anomalías Hoy (Van mañana)</label>
             <input type="number" id="anomalias" inputmode="numeric" min="0" placeholder="0" oninput="updateLiveBalance()">
           </div>
         </div>
@@ -623,7 +623,7 @@
           <div class="balance-numbers">
             <span>📦 Disponible (Llegaron + Rezago): <strong id="liveAvailable">0</strong></span>
             <span>✅ Entregados: <strong id="liveDelivered">0</strong></span>
-            <span>📋 No Entreg./Anom.: <strong id="liveIncidents">0</strong></span>
+            <span>📋 Dev/Rech/Pend. Mañana: <strong id="liveIncidents">0</strong></span>
             <span>🧮 Total Justificado: <strong id="liveAccounted">0</strong></span>
           </div>
           <div id="balanceStatusMsg" class="balance-status-msg" style="color:#475569;">
@@ -721,7 +721,7 @@
 
     const fieldLabels = {
       llegaron: '📥 Llegaron Hoy',
-      rezagoAyer: '🔄 Rezago / Anom. Ayer',
+      rezagoAyer: '🔄 Rezago Ayer',
       oskar: 'Oskar Macías',
       damaris: 'Damaris Vega',
       zahory: 'Zahory Garcia',
@@ -730,10 +730,10 @@
       lorena: 'Lorena Gutierrez',
       selene: 'Selene Berreaza',
       firmados: 'Firmados',
-      devoluciones: '↩️ Devoluciones',
+      devoluciones: '↩️ Devueltos Hoy',
       rechazados: '🚫 Rechazados Cliente',
-      malClasificados: '🔀 Mal Clasificados',
-      anomalias: '⚠️ Anomalías'
+      malClasificados: '🔀 Mal Clasificados Hoy',
+      anomalias: '⚠️ Anomalías Hoy'
     };
 
     function getTodayFormatted() {
@@ -762,8 +762,8 @@
       }
     }
 
-    // Detecta si en el registro inmediatamente anterior a la fecha seleccionada quedaron anomalías
-    function checkPreviousDayAnomalies() {
+    // Detecta el saldo retenido del registro anterior (Anomalías + Mal Clasificados que se quedaron para devolverse hoy)
+    function checkPreviousDayCarryover() {
       const banner = document.getElementById('carryoverBanner');
       if (isEditingDirectly) {
         banner.style.display = 'none';
@@ -776,26 +776,33 @@
         return;
       }
 
-      // Buscar el registro más reciente anterior a selectedDate
       const previousRecords = records
         .filter(r => r.date < selectedDate)
         .sort((a, b) => new Date(b.date) - new Date(a.date));
 
-      if (previousRecords.length > 0 && (previousRecords[0].anomalias || 0) > 0) {
+      if (previousRecords.length > 0) {
         const prevRec = previousRecords[0];
-        const prevAnom = prevRec.anomalias;
-        const currentRezago = getVal('rezagoAyer');
+        const prevAnom = prevRec.anomalias || 0;
+        const prevMalClas = prevRec.malClasificados || 0;
+        const totalPendingPrev = prevAnom + prevMalClas;
 
-        if (currentRezago !== prevAnom) {
-          document.getElementById('carryoverBannerText').innerHTML =
-            `🔄 El día <strong>${prevRec.date}</strong> quedaron <strong>${prevAnom} anomalía(s)</strong> en bodega.`;
-          document.getElementById('applyCarryoverBtn').onclick = () => {
-            document.getElementById('rezagoAyer').value = prevAnom;
-            banner.style.display = 'none';
-            updateLiveBalance();
-          };
-          banner.style.display = 'flex';
-          return;
+        if (totalPendingPrev > 0) {
+          const currentRezago = getVal('rezagoAyer');
+          if (currentRezago !== totalPendingPrev) {
+            let breakdown = [];
+            if (prevAnom > 0) breakdown.push(`${prevAnom} anomalía(s)`);
+            if (prevMalClas > 0) breakdown.push(`${prevMalClas} mal clasificado(s)`);
+
+            document.getElementById('carryoverBannerText').innerHTML =
+              `🔄 Del <strong>${prevRec.date}</strong> quedaron <strong>${totalPendingPrev} paquete(s)</strong> en bodega (${breakdown.join(' + ')}).`;
+            document.getElementById('applyCarryoverBtn').onclick = () => {
+              document.getElementById('rezagoAyer').value = totalPendingPrev;
+              banner.style.display = 'none';
+              updateLiveBalance();
+            };
+            banner.style.display = 'flex';
+            return;
+          }
         }
       }
       banner.style.display = 'none';
@@ -905,7 +912,7 @@
       localStorage.setItem('offlineCacheRecords', JSON.stringify(records));
 
       refreshUI();
-      checkPreviousDayAnomalies();
+      checkPreviousDayCarryover();
     }, (error) => {
       const statusBadge = document.getElementById('syncStatus');
       statusBadge.innerText = '🟠 Modo Offline (Caché)';
@@ -972,7 +979,7 @@
       document.getElementById('submitBtn').innerText = 'Guardar Registro en la Nube';
       document.getElementById('submitBtn').style.backgroundColor = 'var(--success-color)';
       updateLiveBalance();
-      checkPreviousDayAnomalies();
+      checkPreviousDayCarryover();
     }
 
     // Guardar registro
@@ -1374,7 +1381,7 @@
 
       text += `\n✅ *TOTAL ENTREGADOS: ${grandDelivered}*\n`;
       if (totals.llegaron > 0) text += `📥 Llegaron nuevos: ${totals.llegaron}\n`;
-      if (totals.devoluciones > 0) text += `↩️ Devoluciones: ${totals.devoluciones}\n`;
+      if (totals.devoluciones > 0) text += `↩️ Devueltos: ${totals.devoluciones}\n`;
       if (totals.rechazados > 0) text += `🚫 Rechazados por cliente: ${totals.rechazados}\n`;
       if (totals.malClasificados > 0) text += `🔀 Mal clasificados: ${totals.malClasificados}\n`;
       if (totals.anomalias > 0) text += `⚠️ Anomalías: ${totals.anomalias}\n`;
