@@ -2,3115 +2,1648 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
-  <title>Control de Paquetes y Reincidencias</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Control y Cuadre de Paquetes</title>
 
-  <!-- PWA y Logotipo Oficial -->
-  <link rel="manifest" href="./manifest.json">
-  <link rel="icon" type="image/png" href="./icon.png">
-  <link rel="apple-touch-icon" href="./icon.png">
+  <!-- ICONO PARA NAVEGADOR Y PANTALLA DE INICIO -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%232563eb'/><text y='70' x='15' font-size='65'>📦</text></svg>">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%232563eb'/><text y='70' x='15' font-size='65'>📦</text></svg>">
+
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Control Paquetes">
+  <meta name="apple-mobile-web-app-title" content="Total Paquetes">
   <meta name="theme-color" content="#2563eb">
 
-  <!-- Firebase JS SDK (Compat) -->
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
-  <!-- ZXing Barcode/QR Scanner -->
-  <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
+  <!-- FIREBASE SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
   <style>
     :root {
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --bg: #f1f5f9;
+      --primary-color: #2563eb;
+      --success-color: #16a34a;
+      --danger-color: #dc2626;
+      --warning-color: #d97706;
+      --bg-color: #f1f5f9;
       --card-bg: #ffffff;
-      --text: #1e293b;
-      --border: #e2e8f0;
-      --success: #16a34a;
-      --warning: #d97706;
-      --danger: #dc2626;
+      --text-color: #0f172a;
+      --border-color: #cbd5e1;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+
     body {
-      background-color: var(--bg);
-      color: var(--text);
-      padding: 14px;
-      max-width: 1280px;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      margin: 0;
+      padding: 16px;
+    }
+
+    .container {
+      max-width: 1260px;
       margin: 0 auto;
-      padding-bottom: calc(env(safe-area-inset-bottom, 20px) + 76px);
-    }
-
-    .app-header { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; justify-content: center; flex-wrap: wrap; }
-    .app-logo { width: 34px; height: 34px; object-fit: contain; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-    h1 { color: #0f172a; font-size: 1.35rem; }
-    .status-cloud { font-size: 0.78rem; text-align: center; margin-bottom: 16px; color: #16a34a; font-weight: 700; }
-
-    /* Distribución en dos partes */
-    .two-column {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 16px;
-      align-items: start;
-    }
-    @media (min-width: 768px) {
-      .two-column {
-        grid-template-columns: minmax(340px, 430px) minmax(0, 1fr);
-      }
-    }
-    .col-stack {
       display: flex;
       flex-direction: column;
-      gap: 14px;
-      min-width: 0;
+      gap: 18px;
+    }
+
+    .header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    h1 { font-size: 1.45rem; margin: 0; color: #1e293b; }
+    h2 { font-size: 1.15rem; margin-top: 0; color: #1e293b; }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .sync-badge {
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background-color: #fef3c7;
+      color: #92400e;
+    }
+
+    .sync-badge.online {
+      background-color: #dcfce7;
+      color: #166534;
+    }
+
+    .sync-badge.offline {
+      background-color: #fee2e2;
+      color: #991b1b;
+    }
+
+    .btn-pin {
+      background: #e2e8f0;
+      color: #334155;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-pin.active {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .queue-banner {
+      display: none;
+      background-color: #eff6ff;
+      border: 1px solid #3b82f6;
+      color: #1e40af;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
     }
 
     .card {
-      background: var(--card-bg);
+      background-color: var(--card-bg);
       border-radius: 12px;
-      padding: 15px;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
-      border: 1px solid var(--border);
-    }
-    .card h2 {
-      font-size: 1.05rem;
-      margin-bottom: 12px;
-      color: #0f172a;
-      border-bottom: 2px solid #f1f5f9;
-      padding-bottom: 8px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
+      padding: 18px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+      border: 1px solid var(--border-color);
     }
 
-    .section-header-right {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .btn-jump-register {
-      background-color: #16a34a;
-      color: #ffffff;
-      width: auto;
-      padding: 4px 10px;
-      font-size: 0.78rem;
-      border-radius: 999px;
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      white-space: nowrap;
-    }
-    .btn-jump-register:hover { background-color: #15803d; }
-
-    details.section-collapse > summary {
-      list-style: none;
-      cursor: pointer;
-      font-size: 1.02rem;
-      font-weight: 700;
-      color: #0f172a;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      user-select: none;
-    }
-    details.section-collapse > summary::-webkit-details-marker { display: none; }
-    details.section-collapse[open] > summary {
-      margin-bottom: 12px;
-      border-bottom: 2px solid #f1f5f9;
-      padding-bottom: 8px;
-    }
-
-    .form-group { margin-bottom: 11px; position: relative; }
-    label { display: block; font-weight: 600; margin-bottom: 4px; font-size: 0.85rem; color: #334155; }
-    input, select, textarea {
-      width: 100%;
-      padding: 10px 11px;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      font-size: 16px;
-      outline: none;
-      background: #fff;
-      color: #0f172a;
-    }
-    input:focus, select:focus, textarea:focus { border-color: var(--primary); }
-    textarea { resize: vertical; min-height: 54px; }
-
-    button {
-      background-color: var(--primary);
-      color: white;
-      border: none;
+    .editing-banner {
+      display: none;
+      background-color: #fef3c7;
+      border: 1px solid #f59e0b;
+      color: #92400e;
       padding: 10px 14px;
       border-radius: 8px;
-      cursor: pointer;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
       font-weight: 600;
-      width: 100%;
-      font-size: 0.94rem;
-    }
-    button:hover { background-color: var(--primary-hover); }
-
-    .btn-scan {
-      background-color: #0f766e;
-      padding: 9px 12px;
-      font-size: 0.84rem;
-      width: auto;
-      border-radius: 8px;
-      display: inline-flex;
+      justify-content: space-between;
       align-items: center;
-      justify-content: center;
-      gap: 4px;
-      white-space: nowrap;
     }
-    .btn-scan:hover { background-color: #115e59; }
 
-    .photo-picker-row { display: flex; gap: 8px; margin-top: 6px; }
-    .btn-camera-pick { background-color: #0284c7; padding: 9px 12px; font-size: 0.85rem; flex: 1; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
-    .btn-camera-pick:hover { background-color: #0369a1; }
-    .btn-gallery-pick { background-color: #7c3aed; padding: 9px 12px; font-size: 0.85rem; flex: 1; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
-    .btn-gallery-pick:hover { background-color: #6d28d9; }
-    .photo-selected-status { font-size: 0.78rem; color: #15803d; font-weight: 600; margin-top: 6px; display: none; }
-
-    .btn-action { padding: 8px 12px; font-size: 0.84rem; width: auto; background-color: var(--success); border-radius: 7px; }
-    .btn-action:hover { background-color: #15803d; }
-    .btn-edit { background-color: #0284c7; padding: 8px 12px; font-size: 0.84rem; width: auto; border-radius: 7px; }
-    .btn-edit:hover { background-color: #0369a1; }
-    .btn-delete { background-color: var(--danger); padding: 7px 10px; font-size: 0.8rem; width: auto; color: white; border-radius: 7px; cursor: pointer; border: none; }
-    .btn-delete:hover { background-color: #b91c1c; }
-    .btn-photo { background-color: #8b5cf6; padding: 6px 10px; font-size: 0.78rem; width: auto; color: white; border-radius: 6px; display: inline-block; cursor: pointer; text-decoration: none; margin-top: 4px; border: none; }
-    .btn-upload-photo { background-color: #0284c7; padding: 6px 10px; font-size: 0.78rem; width: auto; color: white; border-radius: 6px; cursor: pointer; display: inline-block; margin-top: 4px; border: none; }
-    .btn-restore { background-color: #0284c7; padding: 10px 14px; font-size: 0.9rem; }
-
-    /* Módulo Control y Cuadre de Paquetes */
-    .cuadre-grid-2 {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 10px;
-      margin-bottom: 10px;
-    }
-    @media (min-width: 600px) {
-      .cuadre-grid-2 {
-        grid-template-columns: repeat(2, 1fr);
-      }
-    }
-    .cuadre-grid-3 {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 10px;
-    }
-    @media (min-width: 640px) {
-      .cuadre-grid-3 {
-        grid-template-columns: repeat(3, 1fr);
-      }
-    }
-    .cuadre-box {
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 10px;
-      padding: 10px;
-    }
-    .cuadre-box label {
-      font-size: 0.8rem;
-      margin-bottom: 5px;
-      color: #0f172a;
-    }
-    .cuadre-box small {
-      display: block;
-      font-size: 0.72rem;
-      color: #64748b;
-      margin-top: 4px;
-    }
-    .cuadre-subcard-anom {
-      background: #fffbeb;
-      border: 1px solid #fde68a;
-      border-radius: 10px;
-      padding: 11px;
-      margin-bottom: 10px;
-    }
-    .cuadre-subcard-title-anom {
-      font-size: 0.86rem;
-      font-weight: 700;
-      color: #92400e;
-      margin-bottom: 8px;
-    }
-    .cuadre-subcard-dev {
-      background: #fef2f2;
-      border: 1px solid #fecaca;
-      border-radius: 10px;
-      padding: 11px;
-      margin-bottom: 10px;
-    }
-    .cuadre-subcard-title-dev {
-      font-size: 0.86rem;
-      font-weight: 700;
-      color: #991b1b;
-      margin-bottom: 8px;
-    }
-    .cuadre-summary-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    @media (min-width: 640px) {
-      .cuadre-summary-grid {
-        grid-template-columns: repeat(4, 1fr);
-      }
-    }
-    .cuadre-kpi {
-      border-radius: 9px;
-      padding: 9px;
-      text-align: center;
-      border: 1px solid #e2e8f0;
-      background: #f8fafc;
-    }
-    .cuadre-kpi-label {
-      font-size: 0.72rem;
-      font-weight: 700;
-      color: #475569;
-    }
-    .cuadre-kpi-val {
-      font-size: 1.15rem;
-      font-weight: 800;
-      color: #0f172a;
-      margin-top: 2px;
-    }
-    .cuadre-kpi.kpi-total { background: #eff6ff; border-color: #bfdbfe; }
-    .cuadre-kpi.kpi-total .cuadre-kpi-val { color: #1d4ed8; }
-    .cuadre-kpi.kpi-anom { background: #fffbeb; border-color: #fde68a; }
-    .cuadre-kpi.kpi-anom .cuadre-kpi-val { color: #b45309; }
-    .cuadre-kpi.kpi-dev { background: #fef2f2; border-color: #fecaca; }
-    .cuadre-kpi.kpi-dev .cuadre-kpi-val { color: #b91c1c; }
-    .cuadre-kpi.kpi-disp { background: #f0fdf4; border-color: #bbf7d0; }
-    .cuadre-kpi.kpi-disp .cuadre-kpi-val { color: #15803d; }
-
-    .scan-alert-box {
+    .carryover-banner {
       display: none;
+      background-color: #fffbeb;
+      border: 1px solid #f59e0b;
+      color: #92400e;
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      font-size: 0.88rem;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .top-form-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.85rem;
+      margin-bottom: 5px;
+      color: #334155;
+    }
+
+    input[type="date"], input[type="number"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      font-size: 1.05rem;
+      background-color: #fff;
+      color: #0f172a;
+    }
+
+    input[type="number"]:focus, input[type="date"]:focus, select:focus {
+      outline: none;
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    .arrived-box {
+      background: #eff6ff;
+      border: 2px solid #93c5fd;
       padding: 10px 12px;
       border-radius: 8px;
-      margin-bottom: 10px;
-      font-size: 0.85rem;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      background: #fef2f2;
-      border: 1px solid #fca5a5;
-      color: #991b1b;
     }
-    .scan-alert-box.show { display: flex; }
-    .btn-quick-register {
-      background-color: #dc2626;
-      color: #fff;
-      width: auto;
-      padding: 7px 12px;
-      font-size: 0.8rem;
-      border-radius: 7px;
-      white-space: nowrap;
-    }
-    .btn-quick-register:hover { background-color: #b91c1c; }
+    .arrived-box label { color: #1e40af; }
 
-    .stats-container { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
-    .stat-box { padding: 8px; border-radius: 8px; text-align: center; font-size: 0.76rem; font-weight: 600; }
-    .stat-box.danger { background: #fee2e2; color: #991b1b; }
-    .stat-box.warning { background: #fef3c7; color: #78350f; }
-    .stat-box.success { background: #dcfce7; color: #14532d; }
-    .stat-number { font-size: 1.15rem; font-weight: 700; }
-
-    .risk-banner { padding: 8px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; margin-bottom: 12px; text-align: center; }
-    .risk-low { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
-    .risk-medium { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
-    .risk-high { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
-
-    .pkg-cards-list { display: flex; flex-direction: column; gap: 10px; }
-    .pkg-card {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-left: 6px solid #94a3b8;
-      border-radius: 10px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
-    }
-    .pkg-card.status-green { background-color: #f0fdf4; border-left-color: #16a34a; border-color: #bbf7d0; }
-    .pkg-card.status-yellow { background-color: #fefce8; border-left-color: #ca8a04; border-color: #fef08a; }
-    .pkg-card.status-orange { background-color: #fff7ed; border-left-color: #ea580c; border-color: #fed7aa; }
-    .pkg-card.status-red { background-color: #fef2f2; border-left-color: #dc2626; border-color: #fecaca; }
-
-    .pkg-card-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .pkg-card-id-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .pkg-number {
-      display: inline-block;
-      background: #0f172a;
-      color: #ffffff;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 6px;
-      font-size: 0.78rem;
-    }
-    .pkg-tracking-pill {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-weight: 700;
-      font-size: 0.84rem;
-      color: #0f172a;
-      background: rgba(255,255,255,0.85);
-      border: 1px solid #cbd5e1;
-      padding: 2px 8px;
-      border-radius: 6px;
-      cursor: pointer;
-      user-select: none;
-      transition: transform 0.12s ease, background-color 0.15s ease;
-    }
-    .pkg-tracking-pill:hover {
-      background: #eff6ff;
-      border-color: #93c5fd;
-    }
-    .pkg-tracking-pill:active {
-      transform: scale(0.96);
-    }
-
-    .pkg-client-name { font-size: 0.98rem; font-weight: 700; color: #0f172a; }
-    .pkg-meta-line { font-size: 0.8rem; color: #475569; line-height: 1.35; }
-    .pkg-card-bottom {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      padding-top: 6px;
-      border-top: 1px dashed rgba(100, 116, 139, 0.25);
-    }
-    .pkg-card-actions { display: flex; gap: 8px; align-items: center; }
-
-    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.84rem; }
-    th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); }
-    th { background-color: #f8fafc; color: #64748b; white-space: nowrap; }
-
-    .day-badge { padding: 3px 8px; border-radius: 999px; font-weight: 700; font-size: 0.76rem; display: inline-block; white-space: nowrap; }
-    .day-badge.green { background-color: #16a34a; color: white; }
-    .day-badge.yellow { background-color: #ca8a04; color: white; }
-    .day-badge.orange { background-color: #ea580c; color: white; }
-    .day-badge.red { background-color: #dc2626; color: white; }
-
-    .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; display: inline-block; }
-    .badge-resguardo { background: #fef3c7; color: #b45309; }
-    .badge-entregado { background: #dcfce7; color: #15803d; }
-    .badge-anomalia { background: #fee2e2; color: #991b1b; }
-    .badge-indefinido { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; padding: 2px 7px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
-
-    .client-stats { font-size: 0.76rem; font-weight: 600; color: #334155; display: block; margin-top: 2px; }
-    .empty-message { text-align: center; color: #94a3b8; padding: 16px; font-size: 0.88rem; }
-    .section-subtitle { font-size: 0.9rem; font-weight: 700; margin-top: 10px; margin-bottom: 6px; color: #334155; border-left: 3px solid var(--primary); padding-left: 8px; }
-
-    .inventory-chip { display: inline-block; background: #e0f2fe; color: #0369a1; padding: 4px 8px; border-radius: 12px; font-size: 0.78rem; font-weight: 700; margin: 2px; }
-    .inventory-chip.chip-unregistered { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
-    .inventory-chip .remove-chip { cursor: pointer; margin-left: 5px; color: #dc2626; font-weight: 700; }
-
-    .tracking-chip { display: inline-block; background: #dbeafe; color: #1e40af; padding: 3px 8px; border-radius: 12px; font-size: 0.76rem; font-weight: 700; margin: 2px; border: 1px solid #bfdbfe; }
-
-    .autocomplete-list { position: absolute; top: 100%; left: 0; right: 0; background-color: white; border: 1px solid var(--border); border-radius: 0 0 8px 8px; box-shadow: 0 6px 12px rgba(0,0,0,0.12); max-height: 160px; overflow-y: auto; z-index: 2000; display: none; }
-    .autocomplete-item { padding: 10px 12px; cursor: pointer; font-size: 0.88rem; border-bottom: 1px solid #f1f5f9; }
-    .autocomplete-item:hover { background-color: #f8fafc; color: var(--primary); font-weight: 700; }
-
-    .checkbox-container { display: flex; align-items: center; gap: 8px; cursor: pointer; margin-top: 4px; font-size: 0.85rem; font-weight: 700; color: #1e3a8a; }
-    .checkbox-container input { width: auto; cursor: pointer; }
-
-    .highlight-card { animation: highlightAnim 2.2s ease-out; }
-    @keyframes highlightAnim {
-      0% { box-shadow: 0 0 0 4px #facc15; }
-      60% { box-shadow: 0 0 0 4px #facc15; }
-      100% { box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
-    }
-
-    .search-row-clickable { cursor: pointer; }
-    .search-row-clickable:hover { background-color: #f1f5f9; }
-
-    .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); justify-content: center; align-items: center; padding: 15px; }
-    .modal-content { background-color: white; padding: 20px; border-radius: 12px; width: 100%; max-width: 500px; box-shadow: 0 4px 12px rgba(0,0,0,0.2); max-height: 90vh; overflow-y: auto; outline: none; }
-    .modal-header { font-size: 1.1rem; font-weight: 700; margin-bottom: 14px; color: #0f172a; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
-    .modal-actions { display: flex; gap: 10px; margin-top: 15px; }
-    .btn-cancel { background-color: #64748b; }
-
-    /* ============================================================
-       ESCÁNER ESTILO J&T (PANTALLA COMPLETA EN EXPLORADOR)
-       ============================================================ */
-    .jt-scanner-screen {
-      display: none;
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100vh;
-      height: 100dvh;
-      background: #000000;
-      z-index: 3600;
-      flex-direction: column;
-      justify-content: space-between;
-      overflow: hidden;
-    }
-    .jt-scanner-screen.active { display: flex; }
-
-    .jt-scanner-screen:not(.browser-fullscreen) {
-      inset: auto;
-      left: 50%;
-      top: 50%;
-      transform: translate(-50%, -50%);
-      width: 94%;
-      max-width: 500px;
-      height: 82vh;
-      max-height: 760px;
-      border-radius: 14px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
-    }
-
-    .jt-scanner-video {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      background: #000000;
-    }
-
-    .jt-top-bar {
-      position: relative;
-      z-index: 3;
-      padding: calc(env(safe-area-inset-top, 10px) + 10px) 16px 12px;
-      background: rgba(24, 24, 27, 0.72);
-      backdrop-filter: blur(4px);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      color: #ffffff;
-    }
-    .jt-top-left {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      min-width: 0;
-    }
-    .jt-back-btn {
-      background: transparent;
-      border: none;
-      color: #ffffff;
-      font-size: 1.55rem;
-      line-height: 1;
-      padding: 4px 6px;
-      width: auto;
-      cursor: pointer;
-    }
-    .jt-back-btn:hover { background: transparent; opacity: 0.8; }
-    .jt-top-title {
-      font-size: 1.08rem;
-      font-weight: 500;
-      color: #ffffff;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .jt-flash-btn {
-      width: 40px;
-      height: 40px;
-      min-width: 40px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.16);
-      border: none;
-      color: #cbd5e1;
-      font-size: 1.15rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0;
-      cursor: pointer;
-    }
-    .jt-flash-btn:hover { background: rgba(255, 255, 255, 0.25); }
-    .jt-flash-btn.flash-on {
-      background: #facc15;
-      color: #0f172a;
-      box-shadow: 0 0 12px rgba(250, 204, 21, 0.7);
-    }
-
-    .jt-scan-area-wrap {
-      position: relative;
-      z-index: 2;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 12px 16px;
-      pointer-events: none;
-    }
-    .jt-viewfinder {
-      position: relative;
-      width: 92%;
-      max-width: 520px;
-      height: 230px;
-      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.46);
-      background: transparent;
-    }
-    .jt-corner {
-      position: absolute;
-      width: 34px;
-      height: 28px;
-      border-color: #ef4444;
-      border-style: solid;
-    }
-    .jt-corner.tl { top: 0; left: 0; border-width: 4px 0 0 4px; }
-    .jt-corner.tr { top: 0; right: 0; border-width: 4px 4px 0 0; }
-    .jt-corner.bl { bottom: 0; left: 0; border-width: 0 0 4px 4px; }
-    .jt-corner.br { bottom: 0; right: 0; border-width: 0 4px 4px 0; }
-
-    .jt-scan-beam {
-      position: absolute;
-      left: 6px;
-      right: 6px;
-      top: 12%;
-      height: 2px;
-      background: linear-gradient(90deg, transparent, #ef4444, transparent);
-      box-shadow: 0 0 8px rgba(239, 68, 68, 0.85);
-      animation: jtSweep 2s ease-in-out infinite alternate;
-    }
-    @keyframes jtSweep {
-      0% { top: 12%; }
-      100% { top: 86%; }
-    }
-
-    .jt-zoom-row {
-      pointer-events: auto;
-      margin-top: 14px;
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-    .jt-zoom-pill {
-      background: rgba(15, 23, 42, 0.72);
-      color: #e2e8f0;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      border-radius: 999px;
-      padding: 5px 12px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      width: auto;
-    }
-    .jt-zoom-pill.active-zoom {
-      background: #ef4444;
-      color: #ffffff;
-      border-color: #ef4444;
-    }
-
-    .jt-bottom-panel {
-      position: relative;
-      z-index: 3;
-      background: linear-gradient(to top, rgba(0, 0, 0, 0.96) 65%, rgba(0, 0, 0, 0.65));
-      padding: 12px 20px calc(env(safe-area-inset-bottom, 12px) + 12px);
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .jt-status-line {
-      text-align: center;
-      font-size: 0.82rem;
-      color: #fde047;
-      font-weight: 600;
-      min-height: 18px;
-    }
-    .jt-manual-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      max-width: 480px;
-      width: 100%;
-      margin: 0 auto;
-    }
-    .jt-manual-input {
-      flex: 1;
-      background: transparent;
-      border: none;
-      border-bottom: 1.5px solid rgba(255, 255, 255, 0.65);
-      border-radius: 0;
-      color: #ffffff;
-      font-size: 0.98rem;
-      padding: 8px 4px;
-      outline: none;
-    }
-    .jt-manual-input::placeholder { color: rgba(255, 255, 255, 0.55); }
-    .jt-manual-input:focus { border-bottom-color: #ef4444; }
-    .jt-manual-ok {
-      width: auto;
-      background: #ef4444;
-      color: #ffffff;
-      padding: 7px 14px;
-      font-size: 0.82rem;
-      border-radius: 6px;
-    }
-
-    .jt-mode-tabs {
-      display: flex;
-      justify-content: space-around;
-      align-items: center;
-      padding-top: 4px;
-    }
-    .jt-mode-tab {
-      background: transparent;
-      border: none;
-      color: rgba(255, 255, 255, 0.6);
-      font-size: 0.92rem;
-      font-weight: 600;
-      padding: 6px 12px 10px;
-      width: auto;
-      position: relative;
-      border-radius: 0;
-    }
-    .jt-mode-tab:hover { background: transparent; }
-    .jt-mode-tab.active {
-      color: #ffffff;
-    }
-    .jt-mode-tab.active::after {
-      content: '';
-      position: absolute;
-      bottom: 2px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 24px;
-      height: 3px;
-      border-radius: 2px;
-      background: #ffffff;
-    }
-
-    .report-filters { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 12px; }
-    .preview-img { max-width: 100%; max-height: 350px; border-radius: 8px; margin: 10px auto; border: 1px solid var(--border); display: block; cursor: zoom-in; }
-
-    .lightbox-modal { display: none; position: fixed; z-index: 4000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.9); justify-content: center; align-items: center; cursor: zoom-out; }
-    .lightbox-modal img { max-width: 95%; max-height: 95%; object-fit: contain; border-radius: 6px; }
-
-    #toastBanner {
-      position: fixed;
-      top: 14px;
-      left: 50%;
-      transform: translateX(-50%) translateY(-120px);
-      background: #0f172a;
-      color: #ffffff;
-      padding: 10px 16px;
+    .carryover-box {
+      background: #fefce8;
+      border: 2px solid #fde047;
+      padding: 10px 12px;
       border-radius: 8px;
+    }
+    .carryover-box label { color: #854d0e; }
+
+    .section-divider {
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #475569;
+      margin: 18px 0 8px 0;
+      padding-bottom: 4px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .section-subnote {
+      font-size: 0.78rem;
+      font-weight: 400;
+      text-transform: none;
+      color: #64748b;
+      display: block;
+      margin-top: 2px;
+    }
+
+    .user-inputs {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px;
+    }
+
+    .user-box {
+      background: #f8fafc;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+    }
+
+    .user-box.extra-box {
+      background: #f5f3ff;
+      border-color: #ddd6fe;
+    }
+
+    .user-box.special-box {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+    }
+
+    .user-box.anom-box {
+      background: #fffbeb;
+      border-color: #fde68a;
+    }
+    .user-box.anom-box label { color: #92400e; }
+
+    .user-box.dev-box {
+      background: #fff1f2;
+      border-color: #fecdd3;
+    }
+    .user-box.dev-box label { color: #9f1239; }
+
+    .toggle-support-btn {
+      background: #f5f3ff;
+      color: #5b21b6;
+      border: 1px dashed #c4b5fd;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 10px;
+      display: inline-block;
+    }
+
+    .support-grid {
+      display: none;
+      margin-top: 10px;
+    }
+    .support-grid.open {
+      display: grid;
+    }
+
+    .balance-panel {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 10px;
+      border: 2px solid #cbd5e1;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .balance-panel.balanced {
+      background: #f0fdf4;
+      border-color: #22c55e;
+    }
+
+    .balance-panel.unbalanced {
+      background: #fef2f2;
+      border-color: #ef4444;
+    }
+
+    .balance-panel.pending {
+      background: #fffbeb;
+      border-color: #f59e0b;
+    }
+
+    .balance-numbers {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.88rem;
+    }
+
+    .balance-status-msg {
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .btn {
+      background-color: var(--primary-color);
+      color: white;
+      border: none;
+      padding: 11px 18px;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn:hover { background-color: #1d4ed8; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-submit {
+      width: 100%;
+      margin-top: 14px;
+      background-color: var(--success-color);
+      font-size: 1.05rem;
+      padding: 13px;
+    }
+    .btn-submit:hover { background-color: #15803d; }
+
+    .filter-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+
+    .filter-buttons {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .summary-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .summary-card {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .summary-card.extra-card {
+      background: #f5f3ff;
+      border-color: #c4b5fd;
+    }
+
+    .summary-card.special-card {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+    }
+
+    .summary-card.total-highlight {
+      background: #dcfce7;
+      border-color: #4ade80;
+    }
+
+    .summary-card.anom-card {
+      background: #fffbeb;
+      border-color: #fde68a;
+    }
+
+    .summary-card.dev-card {
+      background: #fff1f2;
+      border-color: #fecdd3;
+    }
+
+    .summary-card.meta-card {
+      background: #f8fafc;
+      border-color: #cbd5e1;
+    }
+
+    .summary-card span {
+      display: block;
+      font-size: 0.78rem;
+      color: #475569;
+      font-weight: 600;
+    }
+
+    .summary-card strong {
+      font-size: 1.3rem;
+      color: #0f172a;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+    }
+
+    th, td {
+      border: 1px solid var(--border-color);
+      padding: 8px 6px;
+      text-align: center;
+      font-size: 0.85rem;
+      white-space: nowrap;
+    }
+
+    th {
+      background-color: #f8fafc;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    .badge-ok {
+      background: #dcfce7;
+      color: #166534;
+      padding: 3px 7px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.78rem;
+    }
+
+    .badge-diff {
+      background: #fee2e2;
+      color: #991b1b;
+      padding: 3px 7px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.78rem;
+    }
+
+    .badge-na {
+      background: #f1f5f9;
+      color: #64748b;
+      padding: 3px 7px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+    }
+
+    .badge-local {
+      background: #fef3c7;
+      color: #92400e;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      display: inline-block;
+      margin-left: 4px;
+    }
+
+    .action-btns {
+      display: flex;
+      gap: 5px;
+      justify-content: center;
+    }
+
+    .btn-edit {
+      background: #0284c7;
+      color: white;
+      border: none;
+      padding: 5px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .btn-edit:hover { background: #0369a1; }
+
+    .btn-delete {
+      background: var(--danger-color);
+      color: white;
+      border: none;
+      padding: 5px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .btn-delete:hover { background: #b91c1c; }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn-merge {
+      background-color: #f59e0b;
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
       font-size: 0.85rem;
       font-weight: 600;
-      z-index: 4500;
-      box-shadow: 0 6px 16px rgba(0,0,0,0.25);
-      transition: transform 0.25s ease;
-      max-width: 92vw;
-      text-align: center;
-      pointer-events: none;
+      cursor: pointer;
     }
-    #toastBanner.show { transform: translateX(-50%) translateY(0); }
-    #toastBanner.toast-success { background: #15803d; }
-    #toastBanner.toast-warn { background: #b45309; }
-    #toastBanner.toast-error { background: #b91c1c; }
 
-    #installBanner {
-      display: none;
+    .modal-overlay {
       position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: #1e293b;
-      color: white;
-      padding: 12px 16px;
-      z-index: 3000;
-      box-shadow: 0 -4px 12px rgba(0,0,0,0.25);
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(15, 23, 42, 0.65);
+      display: none;
+      justify-content: center;
       align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+      padding: 20px;
+      z-index: 1000;
     }
-    #installBanner.show { display: flex; }
-    #installBanner p { margin: 0; font-size: 0.9rem; flex: 1 1 180px; }
-    #installBanner button { width: auto; padding: 8px 16px; font-size: 0.85rem; background: #16a34a; }
-    #installBanner .btn-close-install { background: transparent; color: #94a3b8; padding: 6px 10px; font-size: 1.1rem; width: auto; line-height: 1; }
+
+    .modal-box {
+      background: #ffffff;
+      border-radius: 12px;
+      max-width: 460px;
+      width: 100%;
+      padding: 22px;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
+    }
+
+    .conflict-list {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px;
+      margin: 14px 0;
+      font-size: 0.9rem;
+    }
+
+    .conflict-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 0;
+      border-bottom: 1px dashed #cbd5e1;
+    }
+    .conflict-item:last-child { border-bottom: none; }
+
+    .modal-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
   </style>
 </head>
 <body>
 
-  <div id="toastBanner"></div>
-
-  <div class="app-header">
-    <img src="./icon.png" alt="Logo" class="app-logo">
-    <h1>📦 Control de Paquetes y Reincidencias</h1>
-  </div>
-  <div class="status-cloud">☁️ Sincronización en Tiempo Real Activa</div>
-
-  <!-- DISTRIBUCIÓN EN DOS PARTES -->
-  <div class="two-column">
-    <!-- PARTE IZQUIERDA: Buscador, Registro y Respaldo -->
-    <div class="col-stack">
-      <!-- 1. Buscador General -->
-      <div class="card">
-        <h2>🔍 Buscador General</h2>
-        <div class="form-group" style="display: flex; gap: 8px; align-items: center; margin-bottom: 0;">
-          <input type="text" id="searchInput" style="flex: 1;" placeholder="Nombre, teléfono o guía JMX..." oninput="searchPackages()">
-          <button type="button" class="btn-scan" onclick="handleScanButtonClick('search')">📷 Escanear</button>
-        </div>
-
-        <div id="searchResults" style="display: none; margin-top: 12px;">
-          <div class="stats-container">
-            <div class="stat-box danger"><div>🚨 Anomalías</div><div class="stat-number" id="statAnomalies">0</div></div>
-            <div class="stat-box warning"><div>📦 Resguardos</div><div class="stat-number" id="statPending">0</div></div>
-            <div class="stat-box success"><div>✅ Entregados</div><div class="stat-number" id="statSigned">0</div></div>
-          </div>
-
-          <div id="riskBanner" class="risk-banner" style="display: none;"></div>
-
-          <div class="section-subtitle">📦 Registros Encontrados:</div>
-          <div style="overflow-x: auto; max-height: 420px; overflow-y: auto;">
-            <table>
-              <thead><tr><th>Cliente / Guía</th><th>Fechas</th><th>Estado / Acciones</th></tr></thead>
-              <tbody id="searchResultsBody"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <!-- 2. Registrar Paquete(s) / Anomalía -->
-      <div class="card" id="registerPackageCard">
-        <h2>➕ Registrar Paquete(s) / Anomalía</h2>
-        <form id="packageForm" autocomplete="off">
-          <div class="form-group">
-            <label>Estado del Registro</label>
-            <select id="status" onchange="toggleAnomalyMode()">
-              <option value="Resguardado">En Resguardo (Pide guardar en bodega)</option>
-              <option value="Anomalía">Anomalía (No entregado / No vino Día 1)</option>
-              <option value="Entregado">Entregado / Firmado</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label>Teléfono 1 (Principal)</label>
-            <input type="tel" id="phone" required placeholder="Ej: 6671234567" oninput="handleAutoComplete('phone', 'main')">
-            <div id="phoneSuggestions" class="autocomplete-list"></div>
-          </div>
-
-          <div class="form-group">
-            <label>Nombre de la persona</label>
-            <input type="text" id="personName" required placeholder="Ej: Yuliana Lopez" oninput="handleAutoComplete('name', 'main')">
-            <div id="nameSuggestions" class="autocomplete-list"></div>
-          </div>
-
-          <div class="form-group" id="trackingGroup">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; gap: 6px; flex-wrap: wrap;">
-              <label style="margin-bottom: 0;">Número(s) de Guía <small style="color:#64748b; font-weight:normal;">(Solo JMX)</small></label>
-              <button type="button" class="btn-scan" onclick="handleScanButtonClick('register')">📷 Escanear Guía</button>
-            </div>
-            <textarea id="trackingNum" placeholder="Ej: JMX101853945903..." oninput="updateTrackingPreview()"></textarea>
-            <div id="trackingPreview" style="margin-top: 4px;"></div>
-          </div>
-
-          <div class="form-group"><label>Teléfono 2 (Opcional)</label><input type="tel" id="altPhone" placeholder="Segundo número"></div>
-          <div class="form-group"><label>Teléfono 3 (Opcional)</label><input type="tel" id="phone3" placeholder="Tercer número"></div>
-          <div class="form-group" id="descGroup"><label>Descripción (Opcional)</label><input type="text" id="description"></div>
-
-          <div class="form-group" id="indefiniteResguardoGroup">
-            <label class="checkbox-container">
-              <input type="checkbox" id="isIndefinite"> ♾️ Resguardo Indefinido (Sin fecha límite)
-            </label>
-          </div>
-
-          <div class="form-group" id="anomalyGroup" style="display: none;">
-            <label>Motivo de Anomalía</label>
-            <select id="anomalyReasonSelect" onchange="checkCustomReason()" style="margin-bottom: 5px;">
-              <option value="No pasó a recoger el primer día">No pasó a recoger el primer día</option>
-              <option value="Prometió pasar mañana">Prometió pasar mañana</option>
-              <option value="Fuera de la ciudad">Fuera de la ciudad</option>
-              <option value="No contesta llamadas / WhatsApp">No contesta llamadas / WhatsApp</option>
-              <option value="OTRO">Otro motivo (Escribir abajo)</option>
-            </select>
-            <input type="text" id="anomalyNote" placeholder="Escribe el motivo..." style="display: none;">
-          </div>
-
-          <div class="form-group"><label>Foto de Evidencia (Galería o Cámara)</label><input type="file" id="evidencePhoto" accept="image/*"></div>
-          <div class="form-group"><label>Fecha de Registro</label><input type="datetime-local" id="entryDate" required></div>
-          <button type="submit" id="saveSubmitBtn">Guardar Registro</button>
-        </form>
-      </div>
-
-      <!-- 3. Cargar Respaldo (Plegable) -->
-      <div class="card">
-        <details class="section-collapse">
-          <summary>📤 Cargar Respaldo Guardado <span>▾</span></summary>
-          <button type="button" class="btn-restore" onclick="document.getElementById('fileInput').click()">Subir archivo .json a la Nube</button>
-          <input type="file" id="fileInput" style="display: none;" accept=".json" onchange="importDataToFirebase(event)">
-        </details>
+  <div class="container">
+    <div class="header-bar">
+      <h1>📦 Control y Cuadre de Paquetes</h1>
+      <div class="header-actions">
+        <button type="button" id="pinToggleBtn" class="btn-pin" onclick="togglePinProtection()">🔓 Sin PIN</button>
+        <span id="syncStatus" class="sync-badge">⏳ Verificando...</span>
       </div>
     </div>
 
-    <!-- PARTE DERECHA: Cuadre Diario, Inventario/Auditoría, Paquetes Activos y Reporte -->
-    <div class="col-stack">
-      <!-- 4. Control y Cuadre de Paquetes -->
-      <div class="card" id="cuadreCard" style="border-left: 5px solid #16a34a;">
-        <h2>
-          <span>📊 Control y Cuadre de Paquetes</span>
-          <span style="font-size: 0.76rem; font-weight: 700; color: #15803d; background: #dcfce7; padding: 3px 9px; border-radius: 999px;" id="cuadreSyncBadge">En línea</span>
-        </h2>
-
-        <div class="cuadre-grid-2">
-          <div class="cuadre-box">
-            <label for="cuadreDate">📅 Fecha del Registro</label>
-            <input type="date" id="cuadreDate" onchange="onCuadreDateChange()">
-            <small id="cuadrePrevHint">Rezago del día anterior: 0</small>
-          </div>
-          <div class="cuadre-box">
-            <label for="cuadreLlegaron">🚚 Llegaron Hoy</label>
-            <input type="number" id="cuadreLlegaron" min="0" value="0" oninput="recalcCuadre()">
-            <small>Total bruto = Llegaron hoy + Rezago anterior</small>
-          </div>
-        </div>
-
-        <!-- BLOQUE 1: ANOMALÍAS / NO ENTREGADOS DE HOY (PARA CUADRAR EL DÍA) -->
-        <div class="cuadre-subcard-anom">
-          <div class="cuadre-subcard-title-anom">⚠️ 1. Anomalías / No Entregados de Hoy (Cuadre del día — no cuentan como entregados)</div>
-          <div class="cuadre-grid-3">
-            <div class="cuadre-box">
-              <label for="cuadreHoyRechazado">🚫 Rechazado Cliente (Hoy)</label>
-              <input type="number" id="cuadreHoyRechazado" min="0" value="0" oninput="recalcCuadre()">
-              <small>Anomalía de hoy</small>
-            </div>
-            <div class="cuadre-box">
-              <label for="cuadreHoyMalClas">❌ Mal Clasificado (Hoy)</label>
-              <input type="number" id="cuadreHoyMalClas" min="0" value="0" oninput="recalcCuadre()">
-              <small>Anomalía de hoy</small>
-            </div>
-            <div class="cuadre-box">
-              <label for="cuadreHoyAnomalia">⚠️ Anomalía / No Ent. (Hoy)</label>
-              <input type="number" id="cuadreHoyAnomalia" min="0" value="0" oninput="recalcCuadre()">
-              <small>No entregado hoy</small>
-            </div>
-          </div>
-        </div>
-
-        <!-- BLOQUE 2: DEVOLUCIONES QUE REGRESAN A BODEGA (SALEN DEL INVENTARIO Y SE DESCUENTAN) -->
-        <div class="cuadre-subcard-dev">
-          <div class="cuadre-subcard-title-dev">↩️ 2. Devoluciones a Bodega / Salen del Inventario (Se descuentan del total del sistema)</div>
-          <div class="cuadre-grid-3">
-            <div class="cuadre-box">
-              <label for="cuadreDevRechazado">🚫 Rechazado Cliente</label>
-              <input type="number" id="cuadreDevRechazado" min="0" value="0" oninput="recalcCuadre()">
-              <small>Sale de inventario y resta</small>
-            </div>
-            <div class="cuadre-box">
-              <label for="cuadreDevMalClas">❌ Mal Clasificado</label>
-              <input type="number" id="cuadreDevMalClas" min="0" value="0" oninput="recalcCuadre()">
-              <small>Sale de inventario y resta</small>
-            </div>
-            <div class="cuadre-box">
-              <label for="cuadreDevTresVisitas">🔁 Tres Visitas</label>
-              <input type="number" id="cuadreDevTresVisitas" min="0" value="0" oninput="recalcCuadre()">
-              <small>Sale de inventario y resta</small>
-            </div>
-          </div>
-        </div>
-
-        <div class="cuadre-summary-grid">
-          <div class="cuadre-kpi kpi-total">
-            <div class="cuadre-kpi-label">Total del Día</div>
-            <div class="cuadre-kpi-val" id="cuadreTotalDia">0</div>
-          </div>
-          <div class="cuadre-kpi kpi-anom">
-            <div class="cuadre-kpi-label">Anomalías Hoy</div>
-            <div class="cuadre-kpi-val" id="cuadreAnomHoyTotal">0</div>
-          </div>
-          <div class="cuadre-kpi kpi-dev">
-            <div class="cuadre-kpi-label">Devueltos (Restan)</div>
-            <div class="cuadre-kpi-val" id="cuadreDevTotal">0</div>
-          </div>
-          <div class="cuadre-kpi kpi-disp">
-            <div class="cuadre-kpi-label">Total Sistema (Activo)</div>
-            <div class="cuadre-kpi-val" id="cuadreRestanteSistema">0</div>
-          </div>
-        </div>
-
-        <button type="button" onclick="saveCuadreToFirebase()" style="background-color: #16a34a;">💾 Guardar Cuadre en la Nube</button>
-      </div>
-
-      <!-- 5. Control de Inventario / Auditoría Física -->
-      <div class="card" style="border-left: 5px solid #0284c7;">
-        <h2>🔍 Control de Inventario / Auditoría Física</h2>
-        <p style="font-size: 0.8rem; color: #64748b; margin-bottom: 10px;">
-          Solo se toman guías que inicien con <strong>JMX</strong>. Si un paquete <strong>no está registrado</strong>, te alerta al instante para darlo de alta.
-        </p>
-
-        <div class="form-group" style="display: flex; gap: 8px; align-items: center;">
-          <input type="text" id="inventoryScanInput" style="flex: 1; min-width: 0;" placeholder="Escanea o escribe guía JMX..." onkeypress="if(event.key==='Enter'){addPhysicalItem(); event.preventDefault();}">
-          <button type="button" class="btn-scan" onclick="handleScanButtonClick('inventory')">📷 Escanear</button>
-          <button type="button" onclick="addPhysicalItem()" style="width: auto; padding: 9px 12px; background-color: #0284c7; border-radius: 8px; font-size: 0.84rem; white-space: nowrap;">➕ Agregar</button>
-        </div>
-
-        <div id="unregisteredScanAlert" class="scan-alert-box"></div>
-
-        <div style="display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
-          <button type="button" onclick="copyInventoryBackup()" style="background-color: #0d9488; font-size: 0.8rem; padding: 7px 11px; width: auto; flex: 1;">📋 Copiar Guías</button>
-          <button type="button" onclick="openPasteModal()" style="background-color: #7c3aed; font-size: 0.8rem; padding: 7px 11px; width: auto; flex: 1;">📥 Pegar Bloque</button>
-        </div>
-
-        <div id="scannedChipsContainer" style="margin-bottom: 10px; min-height: 36px; border: 1px dashed #cbd5e1; padding: 7px; border-radius: 8px; background: #f8fafc;">
-          <small style="color:#94a3b8;" id="emptyInventoryHint">Ninguna guía agregada a la revisión física aún.</small>
-        </div>
-
-        <div style="display: flex; gap: 8px;">
-          <button type="button" onclick="processInventoryAudit()" style="background-color: var(--primary); flex: 1;">📋 Comparar con Sistema</button>
-          <button type="button" onclick="clearInventoryAudit()" style="background-color: #64748b; width: auto; padding: 10px 14px;">Limpiar</button>
-        </div>
-
-        <div id="auditResults" style="display: none; margin-top: 12px;">
-          <div style="background-color: #f0fdf4; border: 1px solid #bbf7d0; padding: 10px; border-radius: 8px; margin-bottom: 10px;">
-            <strong style="color: #166534; font-size: 0.9rem;">🟢 Coincidentes en Físico y Sistema: <span id="countMatched">0</span></strong>
-          </div>
-
-          <div id="unregisteredAuditContainer" style="display: none; margin-bottom: 12px;">
-            <div class="section-subtitle" style="border-left-color: #d97706; color: #b45309;">
-              ❓ Escaneados en Físico pero NO Registrados en Sistema:
-            </div>
-            <div style="overflow-x: auto; max-height: 180px; overflow-y: auto;">
-              <table>
-                <thead><tr><th>Guía Escaneada</th><th>Estado</th><th>Acción Rápida</th></tr></thead>
-                <tbody id="unregisteredAuditTableBody"></tbody>
-              </table>
-            </div>
-          </div>
-
-          <div id="missingAuditContainer" style="display: none;">
-            <div class="section-subtitle" style="border-left-color: #dc2626; color: #991b1b; display: flex; justify-content: space-between; align-items: center;">
-              <span>⚠️ Paquetes Faltantes en Físico:</span>
-              <span id="missingCountBadge" style="background: #dc2626; color: white; padding: 2px 8px; border-radius: 10px; font-size: 0.75rem;">0</span>
-            </div>
-            <div style="overflow-x: auto; max-height: 200px; overflow-y: auto;">
-              <table>
-                <thead><tr><th>Guía</th><th>Cliente</th><th>Ingreso</th><th>Acción</th></tr></thead>
-                <tbody id="missingAuditTableBody"></tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 6. Paquetes Activos en Resguardo (Vista de Tarjetas) -->
-      <div class="card">
-        <h2>
-          <span>📋 Paquetes Activos en Resguardo</span>
-          <div class="section-header-right">
-            <button type="button" class="btn-jump-register" onclick="jumpToRegisterForm()">➕ Registrar</button>
-            <span style="background: #2563eb; color: white; padding: 3px 10px; border-radius: 999px; font-size: 0.82rem;" id="activeResguardoCount">Total: 0</span>
-          </div>
-        </h2>
-        <div id="generalCardsContainer" class="pkg-cards-list"></div>
-      </div>
-
-      <!-- 7. Reporte e Histórico (Plegable) -->
-      <div class="card">
-        <details class="section-collapse">
-          <summary>📊 Reporte e Histórico Entregados por Cliente <span>▾</span></summary>
-          <div class="report-filters">
-            <div><label>Buscar Cliente</label><input type="text" id="reportClientInput" placeholder="Nombre cliente..." oninput="generateClientReport()"></div>
-            <div><label>Fecha Inicio</label><input type="date" id="reportStartDate" onchange="generateClientReport()"></div>
-            <div><label>Fecha Fin</label><input type="date" id="reportEndDate" onchange="generateClientReport()"></div>
-          </div>
-          <div id="reportSummary" style="font-weight: 700; margin-bottom: 10px; color: #1e3a8a; font-size: 0.85rem;"></div>
-          <div style="overflow-x: auto;">
-            <table>
-              <thead><tr><th>Guía</th><th>Cliente</th><th>Fecha Entrega</th><th>Evidencia</th></tr></thead>
-              <tbody id="reportTableBody">
-                <tr><td colspan="4" class="empty-message">Escribe el nombre de un cliente arriba para ver sus entregas.</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </details>
-      </div>
-    </div>
-  </div>
-
-  <!-- Escáner Estilo J&T -->
-  <div id="scannerModal" class="jt-scanner-screen">
-    <video id="scannerVideo" class="jt-scanner-video" playsinline muted></video>
-    <canvas id="scannerWorkCanvas" style="display: none;"></canvas>
-
-    <!-- Barra Superior -->
-    <div class="jt-top-bar">
-      <div class="jt-top-left">
-        <button type="button" class="jt-back-btn" onclick="closeBarcodeScanner()" aria-label="Volver">←</button>
-        <span class="jt-top-title" id="scannerModalTitle">Escaneo del número de guía</span>
-      </div>
-      <button type="button" id="torchBtn" class="jt-flash-btn" onclick="toggleTorch()" aria-label="Linterna">⚡</button>
+    <!-- AVISO DE COLA OFFLINE PENDIENTE DE SUBIR -->
+    <div id="offlineQueueBanner" class="queue-banner">
+      <span id="offlineQueueText">📴 Tienes cambios guardados sin internet pendientes de subir.</span>
+      <button type="button" onclick="syncOfflineQueue()" style="background:#2563eb; color:white; border:none; padding:6px 12px; border-radius:6px; cursor:pointer; font-size:0.84rem; font-weight:600;">☁️ Subir ahora</button>
     </div>
 
-    <!-- Marco Rojo Central + Control de Zoom -->
-    <div class="jt-scan-area-wrap">
-      <div class="jt-viewfinder" id="jtViewfinder">
-        <div class="jt-corner tl"></div>
-        <div class="jt-corner tr"></div>
-        <div class="jt-corner bl"></div>
-        <div class="jt-corner br"></div>
-        <div class="jt-scan-beam"></div>
+    <!-- FORMULARIO DE REGISTRO Y CUADRE -->
+    <div class="card">
+      <div id="editingBanner" class="editing-banner">
+        <span id="editingBannerText">✏️ Editando registro del día...</span>
+        <button type="button" onclick="cancelEditMode()" style="background:#92400e; color:white; border:none; padding:4px 10px; border-radius:6px; cursor:pointer; font-size:0.8rem;">Cancelar edición</button>
       </div>
 
-      <div class="jt-zoom-row" id="jtZoomRow">
-        <button type="button" class="jt-zoom-pill" data-zoom="1" onclick="setCameraZoom(1)">1.0x</button>
-        <button type="button" class="jt-zoom-pill active-zoom" data-zoom="1.6" onclick="setCameraZoom(1.6)">1.6x (Lejos)</button>
-        <button type="button" class="jt-zoom-pill" data-zoom="2.2" onclick="setCameraZoom(2.2)">2.2x</button>
-      </div>
-    </div>
-
-    <!-- Panel Inferior -->
-    <div class="jt-bottom-panel">
-      <div id="scannerStatus" class="jt-status-line">Enfocando código de barras / QR...</div>
-
-      <div class="jt-manual-row">
-        <input type="text" id="jtManualCodeInput" class="jt-manual-input" placeholder="Entrada de número de guía" onkeypress="if(event.key==='Enter'){submitManualScannerCode(); event.preventDefault();}">
-        <button type="button" class="jt-manual-ok" onclick="submitManualScannerCode()">OK</button>
+      <div id="carryoverBanner" class="carryover-banner">
+        <span id="carryoverBannerText">🔄 El día anterior quedaron anomalías en tu local.</span>
+        <button type="button" id="applyCarryoverBtn" style="background:#d97706; color:white; border:none; padding:5px 12px; border-radius:6px; cursor:pointer; font-size:0.82rem; font-weight:600;">Sumar a Rezago Ayer</button>
       </div>
 
-      <div class="jt-mode-tabs">
-        <button type="button" id="tabScanSingle" class="jt-mode-tab active" onclick="setScannerBatchMode(false)">Escaneo individual</button>
-        <button type="button" id="tabScanBatch" class="jt-mode-tab" onclick="setScannerBatchMode(true)">Escaneo por lote</button>
-      </div>
-    </div>
-  </div>
+      <h2>Captura del Día</h2>
+      <form id="deliveryForm">
+        <div class="top-form-row">
+          <div>
+            <label for="regDate">📅 Fecha del Registro:</label>
+            <input type="date" id="regDate" required onchange="checkPreviousDayCarryover()">
+          </div>
+          <div class="arrived-box">
+            <label for="llegaron">📥 Llegaron Hoy (Mañana):</label>
+            <input type="number" id="llegaron" inputmode="numeric" min="0" placeholder="0" oninput="updateLiveBalance()">
+          </div>
+          <div class="carryover-box">
+            <label for="rezagoAyer">🔄 Rezago Ayer (Anomalías previas):</label>
+            <input type="number" id="rezagoAyer" inputmode="numeric" min="0" placeholder="0" oninput="updateLiveBalance()">
+          </div>
+        </div>
 
-  <!-- Modal Registro Rápido de Paquete No Registrado -->
-  <div id="quickRegisterModal" class="modal">
-    <div class="modal-content" tabindex="-1">
-      <div class="modal-header">🚨 Paquete No Registrado — Registrar Ahora</div>
-      <form id="quickRegisterForm" autocomplete="off">
-        <div class="form-group">
-          <label>Número de Guía Escaneado</label>
-          <input type="text" id="quickTracking" required readonly style="background:#f1f5f9; font-weight:bold;">
+        <!-- 1. ENTREGADOS -->
+        <div class="section-divider">1. Paquetes Entregados por Usuario</div>
+        <div class="user-inputs">
+          <div class="user-box">
+            <label for="oskar">Oskar Macías</label>
+            <input type="number" id="oskar" inputmode="numeric" min="0" placeholder="0" oninput="updateLiveBalance()">
+          </div>
+          <div class="user-box">
+            <label for="damaris">Damaris Vega</label>
+            <input type="number" id="damaris" inputmode="numeric" min="0" placeholder="0" oninput="updateLiveBalance()">
+          </div>
+          <div class="user-box">
+            <label for="zahory">Zahory Garcia</label>
+            <input type="number" id="zahory" inputmode="numeric" min="0" placeholder="0" oninput="updateLiveBalance()">
+          </div>
+          <div class="user-box">
+            <label for="isabel">Isabel Villa</label>
+            <input type="number" id="isabel" inputmode="numeric" min="0" placeholder="0" oninput="updateLiveBalance()">
+          </div>
+          <div class="user-box special-box">
+            <label for="firmados">✍️ Firmados</label>
+            <input type="number" id="firmados" inputmode="numeric" min="0" placeholder="0" oninput="updateLiveBalance()">
+          </div>
         </div>
-        <div class="form-group">
-          <label>Teléfono 1 (Principal)</label>
-          <input type="tel" id="quickPhone" required placeholder="Ej: 6671234567" oninput="handleAutoComplete('phone', 'quick')">
-          <div id="quickPhoneSuggestions" class="autocomplete-list"></div>
+
+        <button type="button" class="toggle-support-btn" onclick="toggleSupportUsers()">👥 + Repartidores de apoyo (Paul, Lorena, Selene)</button>
+
+        <div id="supportUsersGrid" class="user-inputs support-grid">
+          <div class="user-box extra-box">
+            <label for="paul">Paul Chavez</label>
+            <input type="number" id="paul" inputmode="numeric" min="0" placeholder="0" oninput="updateLiveBalance()">
+          </div>
+          <div class="user-box extra-box">
+            <label for="lorena">Lorena Gutierrez</label>
+            <input type="number" id="lorena" inputmode="numeric" min="0" placeholder="0" oninput="updateLiveBalance()">
+          </div>
+          <div class="user-box extra-box">
+            <label for="selene">Selene Berreaza</label>
+            <input type="number" id="selene" inputmode="numeric" min="0" placeholder="0" oninput="updateLiveBalance()">
+          </div>
         </div>
-        <div class="form-group">
-          <label>Nombre de la persona</label>
-          <input type="text" id="quickPerson" required placeholder="Ej: Juan Pérez" oninput="handleAutoComplete('name', 'quick')">
-          <div id="quickPersonSuggestions" class="autocomplete-list"></div>
+
+        <!-- 2. ANOMALÍAS HOY (QUEDAN EN TU LOCAL PARA MAÑANA) -->
+        <div class="section-divider">
+          2. Anomalías Hoy (Se quedan contigo para mañana)
+          <span class="section-subnote">Cuadran tu cierre de hoy en 0 y mañana amanecen como Rezago Ayer.</span>
         </div>
-        <div class="form-group">
-          <label>Teléfono 2 (Opcional)</label>
-          <input type="tel" id="quickPhone2" placeholder="Segundo número">
+        <div class="user-inputs">
+          <div class="user-box anom-box">
+            <label for="anomRechazado">🚫 Rechazado por Cliente</label>
+            <input type="number" id="anomRechazado" inputmode="numeric" min="0" placeholder="0" oninput="updateLiveBalance()">
+          </div>
+          <div class="user-box anom-box">
+            <label for="anomMalClasificado">🔀 Mal Clasificado</label>
+            <input type="number" id="anomMalClasificado" inputmode="numeric" min="0" placeholder="0" oninput="updateLiveBalance()">
+          </div>
+          <div class="user-box anom-box">
+            <label for="anomNoEntregado">⚠️ Anomalía (No entregado)</label>
+            <input type="number" id="anomNoEntregado" inputmode="numeric" min="0" placeholder="0" oninput="updateLiveBalance()">
+          </div>
         </div>
-        <div class="form-group">
-          <label>Teléfono 3 (Opcional)</label>
-          <input type="tel" id="quickPhone3" placeholder="Tercer número">
+
+        <!-- 3. DEVOLUCIONES A BODEGA (SALEN DEFINITIVO DE INVENTARIO) -->
+        <div class="section-divider">
+          3. Devoluciones a Bodega (Salen hoy — Ya no quedan en inventario)
+          <span class="section-subnote">Se descuentan del Rezago Ayer porque ya se regresaron a bodega central.</span>
         </div>
-        <div class="form-group">
-          <label>Descripción (Opcional)</label>
-          <input type="text" id="quickDesc" placeholder="Ej: Bolsa, caja chica...">
+        <div class="user-inputs">
+          <div class="user-box dev-box">
+            <label for="devRechazado">↩️ Rechazado por Cliente</label>
+            <input type="number" id="devRechazado" inputmode="numeric" min="0" placeholder="0" oninput="updateLiveBalance()">
+          </div>
+          <div class="user-box dev-box">
+            <label for="devMalClasificado">↩️ Mal Clasificado</label>
+            <input type="number" id="devMalClasificado" inputmode="numeric" min="0" placeholder="0" oninput="updateLiveBalance()">
+          </div>
+          <div class="user-box dev-box">
+            <label for="devTresVisitas">↩️ Tres Visitas</label>
+            <input type="number" id="devTresVisitas" inputmode="numeric" min="0" placeholder="0" oninput="updateLiveBalance()">
+          </div>
         </div>
-        <div class="form-group">
-          <label class="checkbox-container">
-            <input type="checkbox" id="quickIsIndefinite"> ♾️ Resguardo Indefinido (Sin fecha límite)
-          </label>
+
+        <!-- PANEL DE CUADRE EN VIVO -->
+        <div id="balancePanel" class="balance-panel">
+          <div class="balance-numbers">
+            <span>📦 Entrada Total (Llegaron + Rezago): <strong id="liveAvailable">0</strong></span>
+            <span>↩️ Dev. Bodega: <strong id="liveDevToday">0</strong></span>
+            <span>🚚 Disponibles para Ruta Hoy: <strong id="liveNetRoute">0</strong></span>
+          </div>
+          <div class="balance-numbers" style="border-top: 1px dashed #cbd5e1; padding-top: 6px;">
+            <span>✅ Entregados Hoy: <strong id="liveDelivered">0</strong></span>
+            <span>⚠️ Anomalías Hoy (Para mañana): <strong id="liveAnomToday">0</strong></span>
+            <span>🧮 Total Justificado: <strong id="liveAccounted">0</strong></span>
+          </div>
+          <div id="balanceStatusMsg" class="balance-status-msg" style="color:#475569;">
+            Captura los paquetes que llegaron o los entregados para ver el cuadre del día.
+          </div>
         </div>
-        <div class="form-group">
-          <label>Estado inicial</label>
-          <select id="quickStatus">
-            <option value="Resguardado">En Resguardo</option>
-            <option value="Anomalía">Anomalía</option>
-            <option value="Entregado">Entregado</option>
-          </select>
-        </div>
-        <div class="modal-actions">
-          <button type="submit">Guardar y Continuar</button>
-          <button type="button" class="btn-cancel" onclick="closeQuickRegisterModal()">Cancelar</button>
-        </div>
+
+        <button type="submit" id="submitBtn" class="btn btn-submit">Guardar Registro</button>
       </form>
     </div>
-  </div>
 
-  <!-- Modal de Edición -->
-  <div id="editModal" class="modal">
-    <div class="modal-content" tabindex="-1">
-      <div class="modal-header">✏️ Editar Registro de Paquete</div>
-      <input type="hidden" id="editKey">
-      <div class="form-group">
-        <label>Estado</label>
-        <select id="editStatus" onchange="toggleEditAnomalyField()">
-          <option value="Resguardado">Resguardado</option>
-          <option value="Anomalía">Anomalía</option>
-          <option value="Entregado">Entregado</option>
-        </select>
-      </div>
-      <div class="form-group" id="editAnomalyGroup" style="display: none;">
-        <label>Motivo / Nota de Anomalía</label>
-        <input type="text" id="editAnomalyNote" placeholder="Motivo de anomalía...">
-      </div>
-      <div class="form-group"><label>Número de Guía</label><input type="text" id="editTracking"></div>
-      <div class="form-group"><label>Nombre del Propietario</label><input type="text" id="editPerson"></div>
-      <div class="form-group"><label>Teléfono 1 (Principal)</label><input type="tel" id="editPhone"></div>
-      <div class="form-group"><label>Teléfono 2 (Opcional)</label><input type="tel" id="editAltPhone"></div>
-      <div class="form-group"><label>Teléfono 3 (Opcional)</label><input type="tel" id="editPhone3"></div>
-      <div class="form-group"><label>Descripción</label><input type="text" id="editDescription"></div>
-      <div class="form-group">
-        <label class="checkbox-container">
-          <input type="checkbox" id="editIsIndefinite"> ♾️ Resguardo Indefinido
-        </label>
-      </div>
-      <div class="form-group"><label>Fecha de Registro</label><input type="datetime-local" id="editEntryDate"></div>
-      <div class="modal-actions">
-        <button type="button" onclick="savePackageEdit()">Guardar Cambios</button>
-        <button type="button" class="btn-cancel" onclick="closeEditModal()">Cancelar</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal para Adjuntar Foto / Entregar -->
-  <div id="deliverModal" class="modal">
-    <div class="modal-content" tabindex="-1">
-      <div class="modal-header" id="deliverModalTitle">📦 Entregar Paquete</div>
-      <input type="hidden" id="deliverKey">
-      <div class="form-group">
-        <label>Evidencia de Entrega (Opcional)</label>
-        <input type="file" id="deliverCameraInput" accept="image/*" capture="environment" style="display: none;" onchange="handleDeliverPhotoChange(this)">
-        <input type="file" id="deliverGalleryInput" accept="image/*" style="display: none;" onchange="handleDeliverPhotoChange(this)">
-        <div class="photo-picker-row">
-          <button type="button" class="btn-camera-pick" onclick="document.getElementById('deliverCameraInput').click()">📷 Tomar Foto</button>
-          <button type="button" class="btn-gallery-pick" onclick="document.getElementById('deliverGalleryInput').click()">🖼️ Subir Foto</button>
+    <!-- CONSULTA POR QUINCENA / FECHAS -->
+    <div class="card">
+      <h2>Resumen por Quincena y Fechas</h2>
+      <div class="filter-grid">
+        <div>
+          <label for="fortnightSelect">Seleccionar Quincena:</label>
+          <select id="fortnightSelect" onchange="selectFortnightOption()"></select>
         </div>
-        <div id="deliverPhotoStatus" class="photo-selected-status"></div>
+        <div>
+          <label for="startDate">Fecha Inicio:</label>
+          <input type="date" id="startDate" onchange="applyFilter()">
+        </div>
+        <div>
+          <label for="endDate">Fecha Fin:</label>
+          <input type="date" id="endDate" onchange="applyFilter()">
+        </div>
+        <div class="filter-buttons">
+          <button class="btn" type="button" style="background:#64748b; padding: 10px 14px;" onclick="loadCurrentFortnight()">Actual</button>
+          <button class="btn" type="button" style="background:#0d9488; padding: 10px 14px;" onclick="copyWhatsAppReport()">📋 Copiar WhatsApp</button>
+        </div>
       </div>
-      <p style="font-size: 0.75rem; color: #64748b; margin-top: 4px;">💡 <em>Tip: Toma o sube una foto, o presiona Enter para entregar de inmediato sin foto.</em></p>
+
+      <!-- TARJETAS DE RESUMEN -->
+      <div class="summary-cards" id="summaryCardsContainer"></div>
+    </div>
+
+    <!-- TABLA DE HISTORIAL -->
+    <div class="card">
+      <div class="history-header">
+        <h2 style="margin:0;">Historial y Cuadre Diario</h2>
+        <button id="btnMergeDuplicates" type="button" class="btn-merge" style="display:none;" onclick="mergeDuplicateDates()">⚠️ Unificar fechas duplicadas</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead id="historyTableHead"></thead>
+          <tbody id="historyTableBody">
+            <tr><td colspan="18">Cargando historial...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE CONFLICTO -->
+  <div id="conflictModal" class="modal-overlay">
+    <div class="modal-box">
+      <h3 style="margin-top:0; color:#1e293b;">⚠️ Ya existen datos en esta fecha</h3>
+      <p id="modalDescText" style="font-size:0.92rem; color:#475569; line-height:1.4;"></p>
+      <div class="conflict-list" id="conflictDetailsList"></div>
       <div class="modal-actions">
-        <button type="button" onclick="confirmDeliveryWithPhoto()">Entregar</button>
-        <button type="button" class="btn-cancel" onclick="closeDeliverModal()">Cancelar</button>
+        <button type="button" class="btn" style="background:var(--success-color);" onclick="resolveConflict('sum')">➕ Sumar a lo que ya estaba</button>
+        <button type="button" class="btn" style="background:var(--primary-color);" onclick="resolveConflict('replace')">🔄 Reemplazar por esta nueva cantidad</button>
+        <button type="button" class="btn" style="background:#e2e8f0; color:#334155;" onclick="closeConflictModal()">Cancelar</button>
       </div>
     </div>
-  </div>
-
-  <!-- Modal para Pegar Guías en Bloque -->
-  <div id="pasteModal" class="modal">
-    <div class="modal-content" tabindex="-1">
-      <div class="modal-header">📥 Pegar Bloque de Guías (Inventario)</div>
-      <p style="font-size:0.8rem; color:#64748b; margin-bottom:8px;">Solo se agregarán las guías que inicien con <strong>JMX</strong>:</p>
-      <div class="form-group">
-        <textarea id="pasteTrackingsText" rows="6" placeholder="JMX101853945903, JMX601086349658..."></textarea>
-      </div>
-      <div class="modal-actions">
-        <button type="button" onclick="processPastedTrackings()">Procesar y Agregar</button>
-        <button type="button" class="btn-cancel" onclick="closePasteModal()">Cancelar</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal para Ver Foto -->
-  <div id="viewPhotoModal" class="modal">
-    <div class="modal-content" tabindex="-1" style="text-align: center;">
-      <div class="modal-header">📷 Evidencia de Entrega / Resguardo</div>
-      <p style="font-size:0.75rem; color:#64748b; margin-bottom:5px;">💡 Toca la imagen para verla en pantalla completa</p>
-      <img id="modalPreviewImage" class="preview-img" src="" alt="Evidencia" onclick="openLightbox(this.src)">
-      <div class="modal-actions" style="margin-top: 15px;">
-        <button type="button" class="btn-cancel" onclick="closeViewPhotoModal()">Cerrar</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Lightbox -->
-  <div id="lightboxModal" class="lightbox-modal" onclick="closeLightbox()">
-    <img id="lightboxImage" src="" alt="Zoom Evidencia">
-  </div>
-
-  <!-- Banner de Instalación PWA -->
-  <div id="installBanner">
-    <p>📲 Instala esta app en tu teléfono</p>
-    <button type="button" id="installBtn">Instalar</button>
-    <button type="button" class="btn-close-install" onclick="document.getElementById('installBanner').classList.remove('show')">✕</button>
   </div>
 
   <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(err => console.log('SW error:', err));
+    }
+
     const firebaseConfig = {
-      apiKey: "AIzaSyBnRRdSKC6v4LV0b9rTmyI1c9P-_A-sP-o",
-      authDomain: "resguardo-paquetes.firebaseapp.com",
-      databaseURL: "https://resguardo-paquetes-default-rtdb.firebaseio.com",
-      projectId: "resguardo-paquetes",
-      storageBucket: "resguardo-paquetes.appspot.com",
-      messagingSenderId: "794612391176",
-      appId: "1:794612391176:web:b98c637f1e6b3eb7213426",
-      measurementId: "G-FET9HKB7PW"
+      apiKey: "AIzaSyAhYeeZBy1yovn278v1DI8Ve6lAhHYRZTI",
+      authDomain: "conteo-paquetes.firebaseapp.com",
+      databaseURL: "https://conteo-paquetes-default-rtdb.firebaseio.com",
+      projectId: "conteo-paquetes",
+      storageBucket: "conteo-paquetes.firebasestorage.app",
+      messagingSenderId: "628178708853",
+      appId: "1:628178708853:web:13b64b7631ac83496fcb3c",
+      measurementId: "G-V5HPJKY8SS"
     };
 
-    firebase.initializeApp(firebaseConfig);
-    const db = firebase.database();
+    let db = null;
+    let recordsRef = null;
+    let isFirebaseConnected = false;
 
-    const PACKAGES_CACHE_KEY = 'cachedPackagesV1';
-    const CUADRE_CACHE_KEY = 'cuadreDiarioCacheV2';
-
-    let packages = [];
-    let cuadreRecords = {};
-    let lastPackagesSnapshotHash = '';
-    let packageByTrackingMap = new Map();
-    let clientMetricsMap = new Map();
-    let scannedPhysicalTrackings = new Set();
-    let searchTimeout = null;
-    let renderTimeout = null;
-    let toastTimeout = null;
-    let codeReader = null;
-    let zxingCanvasReader = null;
-    let nativeBarcodeDetector = null;
-    let fastScanLoopId = null;
-    let activeVideoTrack = null;
-    let torchEnabled = false;
-    let scannerTarget = null;
-    let scannerBatchMode = false;
-    let browserFullScreenMode = false;
-    let activeDeliverPhotoInput = null;
-    let lastScannedValue = '';
-    let lastScannedTime = 0;
-    let audioCtx = null;
-
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
-          .then(reg => console.log('SW registrado:', reg.scope))
-          .catch(err => console.warn('SW error:', err));
-      });
+    if (typeof firebase !== 'undefined') {
+      try {
+        firebase.initializeApp(firebaseConfig);
+        db = firebase.database();
+        recordsRef = db.ref('historial_paquetes');
+      } catch (e) {
+        console.warn("Firebase iniciando en modo local:", e);
+      }
     }
 
-    let deferredPrompt = null;
-    const installBanner = document.getElementById('installBanner');
-    const installBtn = document.getElementById('installBtn');
+    let records = JSON.parse(localStorage.getItem('offlineCacheRecords')) || [];
+    let pendingQueue = JSON.parse(localStorage.getItem('pendingSyncQueue')) || [];
+    let pendingConflict = null;
+    let isEditingDirectly = false;
+    let currentFilteredRecords = [];
 
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredPrompt = e;
-      if (!sessionStorage.getItem('installBannerDismissed')) {
-        installBanner.classList.add('show');
+    const allInputIds = [
+      'llegaron', 'rezagoAyer',
+      'oskar', 'damaris', 'zahory', 'isabel',
+      'paul', 'lorena', 'selene', 'firmados',
+      'anomRechazado', 'anomMalClasificado', 'anomNoEntregado',
+      'devRechazado', 'devMalClasificado', 'devTresVisitas'
+    ];
+
+    const fieldLabels = {
+      llegaron: '📥 Llegaron Hoy',
+      rezagoAyer: '🔄 Rezago Ayer',
+      oskar: 'Oskar Macías',
+      damaris: 'Damaris Vega',
+      zahory: 'Zahory Garcia',
+      isabel: 'Isabel Villa',
+      paul: 'Paul Chavez',
+      lorena: 'Lorena Gutierrez',
+      selene: 'Selene Berreaza',
+      firmados: 'Firmados',
+      anomRechazado: '🚫 Anom. Rechazado',
+      anomMalClasificado: '🔀 Anom. Mal Clas.',
+      anomNoEntregado: '⚠️ Anom. No Entregado',
+      devRechazado: '↩️ Dev. Rechazado',
+      devMalClasificado: '↩️ Dev. Mal Clas.',
+      devTresVisitas: '↩️ Dev. Tres Visitas'
+    };
+
+    function getAnomTotal(item) {
+      if (item.anomRechazado !== undefined || item.anomMalClasificado !== undefined || item.anomNoEntregado !== undefined) {
+        return (item.anomRechazado || 0) + (item.anomMalClasificado || 0) + (item.anomNoEntregado || 0);
       }
-    });
+      return (item.anomalias || 0) + (item.malClasificados || 0);
+    }
 
-    installBtn.addEventListener('click', async () => {
-      if (!deferredPrompt) return;
-      deferredPrompt.prompt();
-      const { outcome } = await deferredPrompt.userChoice;
-      console.log('Instalación:', outcome);
-      deferredPrompt = null;
-      installBanner.classList.remove('show');
-    });
+    function getDevTotal(item) {
+      if (item.devRechazado !== undefined || item.devMalClasificado !== undefined || item.devTresVisitas !== undefined) {
+        return (item.devRechazado || 0) + (item.devMalClasificado || 0) + (item.devTresVisitas || 0);
+      }
+      return (item.devoluciones || 0) + (item.rechazados || 0);
+    }
 
-    window.addEventListener('appinstalled', () => {
-      sessionStorage.setItem('installBannerDismissed', '1');
-      installBanner.classList.remove('show');
-    });
-
-    function getTodayIsoDate() {
+    function getTodayFormatted() {
       const now = new Date();
-      now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-      return now.toISOString().slice(0, 10);
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const day = String(now.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
     }
 
-    function getPreviousIsoDate(dateStr) {
-      if (!dateStr) return '';
-      const parts = dateStr.split('-').map(Number);
-      if (parts.length !== 3) return '';
-      const d = new Date(parts[0], parts[1] - 1, parts[2] - 1);
-      d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
-      return d.toISOString().slice(0, 10);
+    document.getElementById('regDate').value = getTodayFormatted();
+
+    function getVal(id) {
+      const v = parseInt(document.getElementById(id).value, 10);
+      return isNaN(v) || v < 0 ? 0 : v;
     }
 
-    function loadCuadreCache() {
-      try {
-        const raw = localStorage.getItem(CUADRE_CACHE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === 'object') cuadreRecords = parsed;
-        }
-      } catch (e) {}
-    }
-
-    function saveCuadreCache() {
-      try {
-        localStorage.setItem(CUADRE_CACHE_KEY, JSON.stringify(cuadreRecords));
-      } catch (e) {}
-    }
-
-    function getDayAnomaliesCount(dateStr) {
-      const rec = cuadreRecords[dateStr];
-      if (!rec) return 0;
-      return (Number(rec.hoyRechazado) || 0)
-        + (Number(rec.hoyMalClasificado) || 0)
-        + (Number(rec.hoyAnomalia) || 0);
-    }
-
-    function getDayReturnsCount(dateStr) {
-      const rec = cuadreRecords[dateStr];
-      if (!rec) return 0;
-      return (Number(rec.devRechazado) || 0)
-        + (Number(rec.devMalClasificado) || 0)
-        + (Number(rec.devTresVisitas) || 0);
-    }
-
-    function loadCuadreFormForDate(dateStr) {
-      const prevDate = getPreviousIsoDate(dateStr);
-      const prevAnom = getDayAnomaliesCount(prevDate);
-      const rec = cuadreRecords[dateStr] || {};
-
-      document.getElementById('cuadrePrevHint').textContent =
-        `Rezago anomalías de ayer (${prevDate || '—'}): ${prevAnom}`;
-      document.getElementById('cuadreLlegaron').value = Number(rec.llegaronHoy) || 0;
-
-      document.getElementById('cuadreHoyRechazado').value = Number(rec.hoyRechazado) || 0;
-      document.getElementById('cuadreHoyMalClas').value = Number(rec.hoyMalClasificado) || 0;
-      document.getElementById('cuadreHoyAnomalia').value = Number(rec.hoyAnomalia) || 0;
-
-      document.getElementById('cuadreDevRechazado').value = Number(rec.devRechazado) || 0;
-      document.getElementById('cuadreDevMalClas').value = Number(rec.devMalClasificado) || 0;
-      document.getElementById('cuadreDevTresVisitas').value = Number(rec.devTresVisitas) || 0;
-
-      recalcCuadre();
-    }
-
-    function onCuadreDateChange() {
-      const dateStr = document.getElementById('cuadreDate').value || getTodayIsoDate();
-      loadCuadreFormForDate(dateStr);
-    }
-
-    function recalcCuadre() {
-      const dateStr = document.getElementById('cuadreDate').value || getTodayIsoDate();
-      const prevDate = getPreviousIsoDate(dateStr);
-      const rezagoAyer = getDayAnomaliesCount(prevDate);
-
-      const llegaronHoy = Math.max(0, parseInt(document.getElementById('cuadreLlegaron').value, 10) || 0);
-
-      const hoyRechazado = Math.max(0, parseInt(document.getElementById('cuadreHoyRechazado').value, 10) || 0);
-      const hoyMalClas = Math.max(0, parseInt(document.getElementById('cuadreHoyMalClas').value, 10) || 0);
-      const hoyAnomalia = Math.max(0, parseInt(document.getElementById('cuadreHoyAnomalia').value, 10) || 0);
-
-      const devRechazado = Math.max(0, parseInt(document.getElementById('cuadreDevRechazado').value, 10) || 0);
-      const devMalClas = Math.max(0, parseInt(document.getElementById('cuadreDevMalClas').value, 10) || 0);
-      const devTresVisitas = Math.max(0, parseInt(document.getElementById('cuadreDevTresVisitas').value, 10) || 0);
-
-      const totalDia = llegaronHoy + rezagoAyer;
-      const anomHoyTotal = hoyRechazado + hoyMalClas + hoyAnomalia;
-      const devTotal = devRechazado + devMalClas + devTresVisitas;
-      const restanteSistema = Math.max(0, totalDia - devTotal);
-
-      document.getElementById('cuadrePrevHint').textContent =
-        `Rezago anomalías de ayer (${prevDate || '—'}): ${rezagoAyer}`;
-      document.getElementById('cuadreTotalDia').textContent = totalDia;
-      document.getElementById('cuadreAnomHoyTotal').textContent = anomHoyTotal;
-      document.getElementById('cuadreDevTotal').textContent = devTotal;
-      document.getElementById('cuadreRestanteSistema').textContent = restanteSistema;
-    }
-
-    function saveCuadreToFirebase() {
-      const dateStr = document.getElementById('cuadreDate').value || getTodayIsoDate();
-      const payload = {
-        fecha: dateStr,
-        llegaronHoy: Math.max(0, parseInt(document.getElementById('cuadreLlegaron').value, 10) || 0),
-        hoyRechazado: Math.max(0, parseInt(document.getElementById('cuadreHoyRechazado').value, 10) || 0),
-        hoyMalClasificado: Math.max(0, parseInt(document.getElementById('cuadreHoyMalClas').value, 10) || 0),
-        hoyAnomalia: Math.max(0, parseInt(document.getElementById('cuadreHoyAnomalia').value, 10) || 0),
-        devRechazado: Math.max(0, parseInt(document.getElementById('cuadreDevRechazado').value, 10) || 0),
-        devMalClasificado: Math.max(0, parseInt(document.getElementById('cuadreDevMalClas').value, 10) || 0),
-        devTresVisitas: Math.max(0, parseInt(document.getElementById('cuadreDevTresVisitas').value, 10) || 0),
-        updatedAt: Date.now()
-      };
-
-      cuadreRecords[dateStr] = payload;
-      saveCuadreCache();
-      recalcCuadre();
-
-      db.ref('cuadreDiario/' + dateStr).set(payload, (err) => {
-        if (err) {
-          showToast('Guardado local; error al sincronizar cuadre', 'warn');
-        } else {
-          showToast(`✅ Cuadre del ${dateStr} guardado en la nube`, 'success');
-        }
-      });
-    }
-
-    function listenToCuadreFirebase() {
-      db.ref('cuadreDiario').on('value', (snapshot) => {
-        const val = snapshot.val();
-        if (val && typeof val === 'object') {
-          cuadreRecords = val;
-          saveCuadreCache();
-          const currentDate = document.getElementById('cuadreDate').value || getTodayIsoDate();
-          loadCuadreFormForDate(currentDate);
-        }
-      });
-    }
-
-    function loadCachedPackagesInstantly() {
-      try {
-        const rawCache = localStorage.getItem(PACKAGES_CACHE_KEY);
-        if (!rawCache) return;
-        const parsed = JSON.parse(rawCache);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          packages = parsed;
-          rebuildIndexes();
-          renderGeneralCards();
-          renderScannedChips();
-          recalcCuadre();
-        }
-      } catch (e) {}
-    }
-
-    function savePackagesCache(list) {
-      try {
-        const lightList = list.map(({ evidencePhoto, ...rest }) => rest);
-        localStorage.setItem(PACKAGES_CACHE_KEY, JSON.stringify(lightList));
-      } catch (e) {}
-    }
-
-    document.addEventListener('DOMContentLoaded', () => {
-      setCurrentDate();
-      setDefaultReportDates();
-      const todayIso = getTodayIsoDate();
-      document.getElementById('cuadreDate').value = todayIso;
-      loadCuadreCache();
-      loadCuadreFormForDate(todayIso);
-      loadCachedPackagesInstantly();
-      listenToFirebase();
-      listenToCuadreFirebase();
-
-      const savedInventory = localStorage.getItem('scannedPhysicalTrackings');
-      if (savedInventory) {
-        try {
-          const arr = JSON.parse(savedInventory);
-          arr.forEach(t => {
-            const norm = normalizeJmxCode(t);
-            if (norm) scannedPhysicalTrackings.add(norm);
-          });
-          saveInventoryToLocalStorage();
-          renderScannedChips();
-        } catch (e) {}
+    function updateConnectionBadge() {
+      const badge = document.getElementById('syncStatus');
+      if (navigator.onLine && isFirebaseConnected) {
+        badge.innerText = '🟢 En línea';
+        badge.className = 'sync-badge online';
+      } else if (navigator.onLine) {
+        badge.innerText = '🟡 Conectando...';
+        badge.className = 'sync-badge';
+      } else {
+        badge.innerText = '🔴 Sin Internet (Modo Local)';
+        badge.className = 'sync-badge offline';
       }
+      updateQueueBanner();
+    }
 
-      document.getElementById('quickRegisterForm').addEventListener('submit', handleQuickRegisterSubmit);
+    function updateQueueBanner() {
+      const banner = document.getElementById('offlineQueueBanner');
+      if (pendingQueue.length > 0) {
+        document.getElementById('offlineQueueText').innerText =
+          `📴 Tienes ${pendingQueue.length} movimiento(s) guardado(s) sin internet. Se subirán al conectarte.`;
+        banner.style.display = 'flex';
+      } else {
+        banner.style.display = 'none';
+      }
+    }
 
-      const deliverModal = document.getElementById('deliverModal');
-      deliverModal.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          confirmDeliveryWithPhoto();
-        }
-      });
-
-      document.addEventListener('click', (e) => {
-        if (!e.target.closest('.form-group')) {
-          ['phoneSuggestions', 'nameSuggestions', 'quickPhoneSuggestions', 'quickPersonSuggestions'].forEach(id => {
-            const el = document.getElementById(id);
-            if (el) el.style.display = 'none';
-          });
-        }
-      });
+    window.addEventListener('online', () => {
+      updateConnectionBadge();
+      syncOfflineQueue();
     });
 
-    function isRunningAsInstalledApp() {
-      return (
-        window.matchMedia('(display-mode: standalone)').matches ||
-        window.matchMedia('(display-mode: fullscreen)').matches ||
-        window.navigator.standalone === true
-      );
-    }
+    window.addEventListener('offline', () => {
+      isFirebaseConnected = false;
+      updateConnectionBadge();
+    });
 
-    function handleScanButtonClick(target) {
-      if (isRunningAsInstalledApp()) {
-        openBarcodeScanner(target, { fullScreenBrowserMode: false });
-      } else {
-        openBarcodeScanner(target, { fullScreenBrowserMode: true });
-      }
-    }
+    async function syncOfflineQueue() {
+      if (!navigator.onLine || !recordsRef || pendingQueue.length === 0) return;
 
-    function fallbackCopyText(text, onSuccess) {
-      try {
-        const temp = document.createElement('textarea');
-        temp.value = text;
-        temp.setAttribute('readonly', '');
-        temp.style.position = 'fixed';
-        temp.style.opacity = '0';
-        document.body.appendChild(temp);
-        temp.select();
-        const ok = document.execCommand('copy');
-        document.body.removeChild(temp);
-        if (ok) {
-          onSuccess();
-        } else {
-          showToast('No se pudo copiar la guía', 'error');
-        }
-      } catch (e) {
-        showToast('No se pudo copiar la guía', 'error');
-      }
-    }
-
-    function copyTrackingNumber(tracking, event) {
-      if (event) event.stopPropagation();
-      const cleanCode = String(tracking || '').trim();
-      if (!cleanCode) return;
-
-      const onSuccess = () => {
-        try { if (navigator.vibrate) navigator.vibrate(40); } catch (e) {}
-        showToast(`📋 Guía copiada: ${cleanCode}`, 'success');
-      };
-
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(cleanCode).then(onSuccess).catch(() => {
-          fallbackCopyText(cleanCode, onSuccess);
-        });
-      } else {
-        fallbackCopyText(cleanCode, onSuccess);
-      }
-    }
-
-    function playScanFeedback(isError = false) {
-      try {
-        if (navigator.vibrate) {
-          navigator.vibrate(isError ? [90, 50, 90] : 55);
-        }
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (!Ctx) return;
-        if (!audioCtx) audioCtx = new Ctx();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.value = isError ? 320 : 1280;
-        gain.gain.value = 0.08;
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + (isError ? 0.16 : 0.08));
-      } catch (e) {}
-    }
-
-    function jumpToRegisterForm() {
-      const card = document.getElementById('registerPackageCard');
-      if (!card) return;
-      card.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      const phoneInput = document.getElementById('phone');
-      if (phoneInput) {
-        setTimeout(() => phoneInput.focus({ preventScroll: true }), 350);
-      }
-    }
-
-    function showToast(message, type = 'info') {
-      const el = document.getElementById('toastBanner');
-      el.textContent = message;
-      el.className = '';
-      if (type === 'success') el.classList.add('toast-success');
-      else if (type === 'warn') el.classList.add('toast-warn');
-      else if (type === 'error') el.classList.add('toast-error');
-      void el.offsetWidth;
-      el.classList.add('show');
-
-      clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => {
-        el.classList.remove('show');
-      }, 2200);
-    }
-
-    function normalizeJmxCode(rawCode) {
-      const clean = String(rawCode || '').trim().toUpperCase();
-      const match = clean.match(/JMX[A-Z0-9]+/);
-      if (match) return match[0];
-      if (clean.startsWith('JMX')) return clean;
-      return null;
-    }
-
-    function handleDeliverPhotoChange(input) {
-      const statusEl = document.getElementById('deliverPhotoStatus');
-      if (input.files && input.files[0]) {
-        activeDeliverPhotoInput = input;
-        const otherInput = input.id === 'deliverCameraInput'
-          ? document.getElementById('deliverGalleryInput')
-          : document.getElementById('deliverCameraInput');
-        otherInput.value = '';
-        statusEl.textContent = `✅ Lista: ${input.files[0].name}`;
-        statusEl.style.display = 'block';
-      } else {
-        activeDeliverPhotoInput = null;
-        statusEl.textContent = '';
-        statusEl.style.display = 'none';
-      }
-    }
-
-    function buildZxingHints() {
-      const hints = new Map();
-      hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
-      if (ZXing.DecodeHintType.ALSO_INVERTED) {
-        hints.set(ZXing.DecodeHintType.ALSO_INVERTED, true);
-      }
-      if (ZXing.BarcodeFormat) {
-        hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [
-          ZXing.BarcodeFormat.CODE_128,
-          ZXing.BarcodeFormat.CODE_39,
-          ZXing.BarcodeFormat.CODE_93,
-          ZXing.BarcodeFormat.QR_CODE,
-          ZXing.BarcodeFormat.DATA_MATRIX,
-          ZXing.BarcodeFormat.EAN_13,
-          ZXing.BarcodeFormat.EAN_8,
-          ZXing.BarcodeFormat.ITF
-        ]);
-      }
-      return hints;
-    }
-
-    function createFastReader() {
-      return new ZXing.BrowserMultiFormatReader(buildZxingHints(), 50);
-    }
-
-    async function initNativeDetectorIfAvailable() {
-      if (!('BarcodeDetector' in window)) return null;
-      try {
-        const formats = [
-          'code_128',
-          'code_39',
-          'code_93',
-          'qr_code',
-          'data_matrix',
-          'ean_13',
-          'ean_8',
-          'itf'
-        ];
-        if (typeof BarcodeDetector.getSupportedFormats === 'function') {
-          const supported = await BarcodeDetector.getSupportedFormats();
-          const filtered = formats.filter(f => supported.includes(f));
-          return new BarcodeDetector({ formats: filtered.length ? filtered : ['qr_code', 'code_128'] });
-        }
-        return new BarcodeDetector({ formats });
-      } catch (e) {
-        return null;
-      }
-    }
-
-    function setScannerBatchMode(isBatch) {
-      scannerBatchMode = !!isBatch;
-      document.getElementById('tabScanSingle').classList.toggle('active', !scannerBatchMode);
-      document.getElementById('tabScanBatch').classList.toggle('active', scannerBatchMode);
-      const statusEl = document.getElementById('scannerStatus');
-      if (statusEl) {
-        statusEl.textContent = scannerBatchMode
-          ? 'Modo lote activo — escanea varias guías seguidas'
-          : 'Modo individual — se cerrará al leer una guía';
-      }
-    }
-
-    function submitManualScannerCode() {
-      const input = document.getElementById('jtManualCodeInput');
-      const val = input.value.trim();
-      if (!val) return;
-      input.value = '';
-      lastScannedValue = '';
-      handleDetectedBarcodeText(val);
-    }
-
-    function handleDetectedBarcodeText(rawText) {
-      const cleanRaw = String(rawText || '').trim().toUpperCase();
-      if (!cleanRaw) return;
-
-      const now = Date.now();
-      if (cleanRaw === lastScannedValue && (now - lastScannedTime) < 1100) {
-        return;
-      }
-      lastScannedValue = cleanRaw;
-      lastScannedTime = now;
-
-      if (scannerTarget === 'search') {
-        playScanFeedback(false);
-        closeBarcodeScanner();
-        document.getElementById('searchInput').value = cleanRaw;
-        executeSearch();
-        showToast(`🔍 Buscando: ${cleanRaw}`, 'success');
-        return;
-      }
-
-      const jmxCode = normalizeJmxCode(cleanRaw);
-      if (!jmxCode) {
-        playScanFeedback(true);
-        const statusEl = document.getElementById('scannerStatus');
-        if (statusEl) statusEl.textContent = `⛔ Ignorado (no inicia con JMX): ${cleanRaw}`;
-        showToast('⛔ Solo se permiten guías que inicien con JMX', 'error');
-        return;
-      }
-
-      playScanFeedback(false);
-
-      if (scannerTarget === 'register') {
-        const ta = document.getElementById('trackingNum');
-        const current = ta.value.trim();
-        const existingLines = current.split(/[\n,;\s]+/).map(x => x.trim().toUpperCase());
-        if (!existingLines.includes(jmxCode)) {
-          ta.value = current ? `${current}\n${jmxCode}` : jmxCode;
-          updateTrackingPreview();
-        }
-        if (!scannerBatchMode) {
-          closeBarcodeScanner();
-          showToast(`➕ Guía agregada: ${jmxCode}`, 'success');
-        } else {
-          const statusEl = document.getElementById('scannerStatus');
-          if (statusEl) statusEl.textContent = `✅ Agregada (${existingLines.filter(Boolean).length + 1}): ${jmxCode}`;
-          showToast(`➕ Lote: ${jmxCode}`, 'success');
-        }
-      } else if (scannerTarget === 'inventory') {
-        addCodeToInventory(jmxCode, true);
-        if (!packageByTrackingMap.has(jmxCode)) {
-          closeBarcodeScanner();
-          openQuickRegisterModal(jmxCode);
-        } else if (!scannerBatchMode) {
-          closeBarcodeScanner();
-          showToast(`✅ Guía verificada: ${jmxCode}`, 'success');
-        } else {
-          const statusEl = document.getElementById('scannerStatus');
-          if (statusEl) statusEl.textContent = `✅ Escaneado (${scannedPhysicalTrackings.size}): ${jmxCode}`;
-          showToast(`✅ Escaneado: ${jmxCode}`, 'success');
-        }
-      }
-    }
-
-    async function setCameraZoom(zoomFactor) {
-      document.querySelectorAll('.jt-zoom-pill').forEach(btn => {
-        btn.classList.toggle('active-zoom', parseFloat(btn.dataset.zoom) === zoomFactor);
-      });
-      if (!activeVideoTrack || !activeVideoTrack.getCapabilities) return;
-      try {
-        const caps = activeVideoTrack.getCapabilities();
-        if (caps.zoom) {
-          const clamped = Math.min(caps.zoom.max, Math.max(caps.zoom.min, zoomFactor));
-          await activeVideoTrack.applyConstraints({ advanced: [{ zoom: clamped }] });
-        }
-      } catch (e) {}
-    }
-
-    function startHighSensitivityLoop(videoEl) {
-      stopHighSensitivityLoop();
-      const canvas = document.getElementById('scannerWorkCanvas');
-      const ctx = canvas ? canvas.getContext('2d', { willReadFrequently: true }) : null;
-      let busy = false;
-      let frameToggle = 0;
-
-      fastScanLoopId = setInterval(async () => {
-        if (busy || !videoEl || videoEl.readyState < 2 || videoEl.paused || videoEl.ended) return;
-        const vw = videoEl.videoWidth;
-        const vh = videoEl.videoHeight;
-        if (!vw || !vh) return;
-
-        busy = true;
-        frameToggle++;
-
+      const queueCopy = [...pendingQueue];
+      for (const task of queueCopy) {
         try {
-          if (nativeBarcodeDetector) {
-            const fullHits = await nativeBarcodeDetector.detect(videoEl);
-            if (fullHits && fullHits.length > 0 && fullHits[0].rawValue) {
-              handleDetectedBarcodeText(fullHits[0].rawValue);
-              busy = false;
-              return;
-            }
+          if (task.action === 'set') {
+            await recordsRef.child(task.key).set(task.data);
+          } else if (task.action === 'delete') {
+            await recordsRef.child(task.key).remove();
           }
-
-          if (canvas && ctx) {
-            const cropW = Math.round(vw * 0.90);
-            const cropH = Math.round(vh * 0.46);
-            const sx = Math.round((vw - cropW) / 2);
-            const sy = Math.round((vh - cropH) / 2);
-
-            canvas.width = cropW;
-            canvas.height = cropH;
-            ctx.filter = frameToggle % 2 === 0 ? 'contrast(1.45) grayscale(1)' : 'none';
-            ctx.drawImage(videoEl, sx, sy, cropW, cropH, 0, 0, cropW, cropH);
-
-            if (nativeBarcodeDetector) {
-              const cropHits = await nativeBarcodeDetector.detect(canvas);
-              if (cropHits && cropHits.length > 0 && cropHits[0].rawValue) {
-                handleDetectedBarcodeText(cropHits[0].rawValue);
-                busy = false;
-                return;
-              }
-            }
-
-            if (zxingCanvasReader && typeof ZXing !== 'undefined') {
-              const luminance = new ZXing.HTMLCanvasElementLuminanceSource(canvas);
-              const binaryBitmap = new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(luminance));
-              const res = zxingCanvasReader.decodeBitmap(binaryBitmap);
-              if (res && res.getText()) {
-                handleDetectedBarcodeText(res.getText());
-              }
-            }
-          }
-        } catch (e) {
-        } finally {
-          busy = false;
+          pendingQueue = pendingQueue.filter(t => t.taskId !== task.taskId);
+          localStorage.setItem('pendingSyncQueue', JSON.stringify(pendingQueue));
+        } catch (err) {
+          console.error('Error sincronizando tarea offline:', err);
+          break;
         }
-      }, 75);
-    }
-
-    function stopHighSensitivityLoop() {
-      if (fastScanLoopId) {
-        clearInterval(fastScanLoopId);
-        fastScanLoopId = null;
       }
+      updateQueueBanner();
+      refreshUI();
     }
 
-    async function toggleTorch() {
-      const torchBtn = document.getElementById('torchBtn');
-      if (!activeVideoTrack) {
-        showToast('Cámara no activa', 'warn');
-        return;
-      }
-      try {
-        const caps = activeVideoTrack.getCapabilities ? activeVideoTrack.getCapabilities() : {};
-        if (!caps.torch) {
-          showToast('Este lente no permite encender linterna desde el navegador', 'warn');
-          return;
-        }
-        torchEnabled = !torchEnabled;
-        await activeVideoTrack.applyConstraints({ advanced: [{ torch: torchEnabled }] });
-        torchBtn.classList.toggle('flash-on', torchEnabled);
-      } catch (e) {
-        torchEnabled = false;
-        torchBtn.classList.remove('flash-on');
-        showToast('No se pudo controlar la linterna', 'warn');
-      }
-    }
-
-    async function requestFullScreenView(el) {
-      try {
-        if (el.requestFullscreen && !document.fullscreenElement) {
-          await el.requestFullscreen();
-        }
-      } catch (e) {}
-    }
-
-    async function openBarcodeScanner(target, options = {}) {
-      scannerTarget = target;
-      browserFullScreenMode = !!options.fullScreenBrowserMode;
-      lastScannedValue = '';
-      lastScannedTime = 0;
-      torchEnabled = false;
-      activeVideoTrack = null;
-
-      const modal = document.getElementById('scannerModal');
-      const statusEl = document.getElementById('scannerStatus');
-      const titleEl = document.getElementById('scannerModalTitle');
-      const torchBtn = document.getElementById('torchBtn');
-      const manualInput = document.getElementById('jtManualCodeInput');
-      const videoEl = document.getElementById('scannerVideo');
-
-      torchBtn.classList.remove('flash-on');
-      manualInput.value = '';
-
-      if (target === 'inventory') {
-        titleEl.textContent = 'Escaneo del número de guía';
-        setScannerBatchMode(true);
-      } else if (target === 'register') {
-        titleEl.textContent = 'Escaneo del número de guía';
-        setScannerBatchMode(false);
+    function toggleSupportUsers(forceOpen = null) {
+      const grid = document.getElementById('supportUsersGrid');
+      if (forceOpen === true) {
+        grid.classList.add('open');
+      } else if (forceOpen === false) {
+        grid.classList.remove('open');
       } else {
-        titleEl.textContent = 'Buscar guía por escáner';
-        setScannerBatchMode(false);
+        grid.classList.toggle('open');
       }
+    }
 
-      modal.classList.toggle('browser-fullscreen', browserFullScreenMode);
-      modal.classList.add('active');
-      if (browserFullScreenMode) {
-        await requestFullScreenView(modal);
-      }
-      statusEl.textContent = 'Iniciando cámara de alta velocidad...';
-
-      nativeBarcodeDetector = await initNativeDetectorIfAvailable();
-      if (typeof ZXing !== 'undefined') {
-        zxingCanvasReader = new ZXing.MultiFormatReader();
-        zxingCanvasReader.setHints(buildZxingHints());
-      }
-
-      if (typeof ZXing === 'undefined' && !nativeBarcodeDetector) {
-        statusEl.textContent = 'Lector no disponible. Escribe la guía abajo.';
+    function checkPreviousDayCarryover() {
+      const banner = document.getElementById('carryoverBanner');
+      if (isEditingDirectly) {
+        banner.style.display = 'none';
         return;
       }
 
-      try {
-        if (codeReader) {
-          try { codeReader.reset(); } catch (e) {}
-        }
-        if (typeof ZXing !== 'undefined') {
-          codeReader = createFastReader();
-        }
+      const selectedDate = document.getElementById('regDate').value;
+      if (!selectedDate || records.length === 0) {
+        banner.style.display = 'none';
+        return;
+      }
 
-        const constraints = {
-          video: {
-            facingMode: { ideal: 'environment' },
-            width: { ideal: 1920 },
-            height: { ideal: 1080 },
-            focusMode: { ideal: 'continuous' }
-          }
-        };
+      const previousRecords = records
+        .filter(r => r.date < selectedDate)
+        .sort((a, b) => new Date(b.date) - new Date(a.date));
 
-        if (codeReader) {
-          await codeReader.decodeFromConstraints(
-            constraints,
-            'scannerVideo',
-            (result) => {
-              if (result && result.getText()) {
-                handleDetectedBarcodeText(result.getText());
-              }
-            }
-          );
-        } else if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-          const stream = await navigator.mediaDevices.getUserMedia(constraints);
-          videoEl.srcObject = stream;
-          await videoEl.play();
-        }
+      if (previousRecords.length > 0) {
+        const prevRec = previousRecords[0];
+        const totalPendingPrev = getAnomTotal(prevRec);
 
-        if (videoEl && videoEl.srcObject) {
-          const tracks = videoEl.srcObject.getVideoTracks();
-          if (tracks && tracks.length > 0) {
-            activeVideoTrack = tracks[0];
-            await setCameraZoom(1.6);
+        if (totalPendingPrev > 0) {
+          const currentRezago = getVal('rezagoAyer');
+          if (currentRezago !== totalPendingPrev) {
+            let parts = [];
+            if ((prevRec.anomRechazado || 0) > 0) parts.push(`${prevRec.anomRechazado} rech.`);
+            if ((prevRec.anomMalClasificado || 0) > 0) parts.push(`${prevRec.anomMalClasificado} mal clas.`);
+            if ((prevRec.anomNoEntregado || 0) > 0) parts.push(`${prevRec.anomNoEntregado} no entreg.`);
+            const detailStr = parts.length > 0 ? ` (${parts.join(' + ')})` : '';
+
+            document.getElementById('carryoverBannerText').innerHTML =
+              `🔄 Del <strong>${prevRec.date}</strong> quedaron <strong>${totalPendingPrev} anomalía(s)</strong> en tu local${detailStr}.`;
+            document.getElementById('applyCarryoverBtn').onclick = () => {
+              document.getElementById('rezagoAyer').value = totalPendingPrev;
+              banner.style.display = 'none';
+              updateLiveBalance();
+            };
+            banner.style.display = 'flex';
+            return;
           }
         }
-
-        startHighSensitivityLoop(videoEl);
-        statusEl.textContent = 'Coloca el código de barras o QR dentro del cuadro rojo';
-      } catch (error) {
-        statusEl.textContent = 'No se pudo acceder a la cámara. Revisa permisos o escribe abajo.';
       }
+      banner.style.display = 'none';
     }
 
-    function closeBarcodeScanner() {
-      stopHighSensitivityLoop();
-      if (codeReader) {
-        try { codeReader.reset(); } catch (e) {}
-      }
-      const videoEl = document.getElementById('scannerVideo');
-      if (videoEl && videoEl.srcObject) {
-        try {
-          videoEl.srcObject.getTracks().forEach(t => t.stop());
-        } catch (e) {}
-        videoEl.srcObject = null;
-      }
-      activeVideoTrack = null;
-      torchEnabled = false;
-      const modal = document.getElementById('scannerModal');
-      modal.classList.remove('active');
-      modal.classList.remove('browser-fullscreen');
-      if (browserFullScreenMode && document.fullscreenElement && document.exitFullscreen) {
-        document.exitFullscreen().catch(() => {});
-      }
-      browserFullScreenMode = false;
-      scannerTarget = null;
-    }
+    function updateLiveBalance() {
+      const llegaron = getVal('llegaron');
+      const rezago = getVal('rezagoAyer');
+      const entradaTotal = llegaron + rezago;
 
-    function saveInventoryToLocalStorage() {
-      localStorage.setItem('scannedPhysicalTrackings', JSON.stringify(Array.from(scannedPhysicalTrackings)));
-    }
+      const devHoy = getVal('devRechazado') + getVal('devMalClasificado') + getVal('devTresVisitas');
+      const netosParaRuta = Math.max(0, entradaTotal - devHoy);
 
-    function rebuildIndexes() {
-      packageByTrackingMap.clear();
-      clientMetricsMap.clear();
-      const grouped = new Map();
+      const entregados = getVal('oskar') + getVal('damaris') + getVal('zahory') + getVal('isabel') +
+                         getVal('paul') + getVal('lorena') + getVal('selene') + getVal('firmados');
 
-      packages.forEach(p => {
-        const tKey = String(p.tracking || '').trim().toUpperCase();
-        if (tKey && !packageByTrackingMap.has(tKey)) {
-          packageByTrackingMap.set(tKey, p);
+      const anomHoy = getVal('anomRechazado') + getVal('anomMalClasificado') + getVal('anomNoEntregado');
+      const justificado = entregados + anomHoy + devHoy;
+
+      document.getElementById('liveAvailable').innerText = entradaTotal;
+      document.getElementById('liveDevToday').innerText = devHoy;
+      document.getElementById('liveNetRoute').innerText = netosParaRuta;
+      document.getElementById('liveDelivered').innerText = entregados;
+      document.getElementById('liveAnomToday').innerText = anomHoy;
+      document.getElementById('liveAccounted').innerText = justificado;
+
+      const panel = document.getElementById('balancePanel');
+      const msg = document.getElementById('balanceStatusMsg');
+
+      panel.classList.remove('balanced', 'unbalanced', 'pending');
+
+      if (entradaTotal === 0 && justificado === 0) {
+        msg.style.color = '#475569';
+        msg.innerText = 'Captura los paquetes que llegaron o los entregados para ver el cuadre del día.';
+      } else if (entradaTotal === 0 && justificado > 0) {
+        panel.classList.add('pending');
+        msg.style.color = '#b45309';
+        msg.innerText = `ℹ️ Aún no capturas cuántos paquetes llegaron hoy (llevas ${justificado} justificados).`;
+      } else {
+        const diff = entradaTotal - justificado;
+        if (diff === 0) {
+          panel.classList.add('balanced');
+          msg.style.color = '#15803d';
+          msg.innerText = `✅ ¡CUADRE PERFECTO! Entrada: ${entradaTotal} | Devueltos: ${devHoy} | Ruta (${netosParaRuta}) = ${entregados} entreg. + ${anomHoy} anom.`;
+        } else if (diff > 0) {
+          panel.classList.add('pending');
+          msg.style.color = '#b45309';
+          msg.innerText = `⏳ Faltan ${diff} paquete(s) por justificar de los ${netosParaRuta} disponibles para ruta.`;
+        } else {
+          panel.classList.add('unbalanced');
+          msg.style.color = '#b91c1c';
+          msg.innerText = `🚨 ¡ALERTA! Sobran ${Math.abs(diff)} paquete(s) de más (Entrada: ${entradaTotal} | Capturados: ${justificado}).`;
         }
+      }
+    }
 
-        const nameKey = (p.person || '').trim().toLowerCase();
-        const phoneKey = (p.phone || '').trim();
-        const key = nameKey || phoneKey || `pkg_${p.firebaseKey}`;
-        if (!grouped.has(key)) grouped.set(key, []);
-        grouped.get(key).push(p);
+    function updatePinButtonUI() {
+      const pin = localStorage.getItem('appSecurityPin');
+      const btn = document.getElementById('pinToggleBtn');
+      if (pin) {
+        btn.innerText = '🔒 PIN Activo';
+        btn.classList.add('active');
+      } else {
+        btn.innerText = '🔓 Sin PIN';
+        btn.classList.remove('active');
+      }
+    }
+
+    function togglePinProtection() {
+      const currentPin = localStorage.getItem('appSecurityPin');
+      if (currentPin) {
+        const check = prompt('Ingresa el PIN actual para desactivarlo:');
+        if (check === currentPin) {
+          localStorage.removeItem('appSecurityPin');
+          alert('PIN desactivado.');
+          updatePinButtonUI();
+        } else if (check !== null) {
+          alert('PIN incorrecto.');
+        }
+      } else {
+        const newPin = prompt('Crea un PIN de 4 números para proteger el borrado de registros:');
+        if (newPin && newPin.trim().length >= 4) {
+          localStorage.setItem('appSecurityPin', newPin.trim());
+          alert('PIN activado. Se pedirá antes de eliminar cualquier registro.');
+          updatePinButtonUI();
+        } else if (newPin !== null) {
+          alert('El PIN debe tener al menos 4 caracteres.');
+        }
+      }
+    }
+
+    if (db) {
+      db.ref('.info/connected').on('value', (snap) => {
+        isFirebaseConnected = snap.val() === true;
+        updateConnectionBadge();
+        if (isFirebaseConnected) {
+          syncOfflineQueue();
+        }
       });
 
-      grouped.forEach((list, key) => {
-        const phonesSet = new Set();
-        const altPhonesSet = new Set();
-        let deliveredCount = 0;
-        let anomalyCount = 0;
-        let activeResguardoCount = 0;
-        const resguardoDates = new Set();
+      recordsRef.on('value', (snapshot) => {
+        if (pendingQueue.length > 0) return;
 
-        list.forEach(p => {
-          if (p.phone) phonesSet.add(String(p.phone).trim());
-          if (p.altPhone) altPhonesSet.add(String(p.altPhone).trim());
-          if (p.phone3) altPhonesSet.add(String(p.phone3).trim());
-
-          if (p.status === 'Entregado') deliveredCount++;
-          if (p.status === 'Anomalía' || p.anomalyDate) anomalyCount++;
-          if (p.status === 'Resguardado') {
-            activeResguardoCount++;
-            if (p.entryDate) resguardoDates.add(p.entryDate.slice(0, 10));
-          }
-        });
-
-        const primaryPhonesArr = Array.from(phonesSet);
-        const mainPhone = primaryPhonesArr[0] || list[0].phone || '---';
-        const extraPhones = primaryPhonesArr.slice(1);
-        const allSecondaryPhones = Array.from(altPhonesSet).filter(tp => tp && tp !== mainPhone);
-        extraPhones.forEach(ep => {
-          if (ep && ep !== mainPhone && !allSecondaryPhones.includes(ep)) {
-            allSecondaryPhones.push(ep);
-          }
-        });
-
-        clientMetricsMap.set(key, {
-          mainPhone,
-          secondaryPhones: allSecondaryPhones,
-          deliveredCount,
-          anomalyCount,
-          activeResguardoCount,
-          resguardoDaysCount: resguardoDates.size
-        });
-      });
-    }
-
-    function getMetricsForPkg(pkg) {
-      const nameKey = (pkg.person || '').trim().toLowerCase();
-      const phoneKey = (pkg.phone || '').trim();
-      const key = nameKey || phoneKey || `pkg_${pkg.firebaseKey}`;
-      return clientMetricsMap.get(key) || {
-        mainPhone: pkg.phone || '---',
-        secondaryPhones: [pkg.altPhone, pkg.phone3].filter(Boolean),
-        deliveredCount: 0,
-        anomalyCount: 0,
-        activeResguardoCount: 0,
-        resguardoDaysCount: 0
-      };
-    }
-
-    function listenToFirebase() {
-      db.ref('packages').on('value', (snapshot) => {
         const data = snapshot.val();
-        const serialized = JSON.stringify(data || {});
-        if (serialized === lastPackagesSnapshotHash) return;
-        lastPackagesSnapshotHash = serialized;
+        records = [];
 
-        const nextList = [];
         if (data) {
           Object.keys(data).forEach(key => {
-            nextList.push({ firebaseKey: key, ...data[key] });
+            records.push({
+              ...data[key],
+              firebaseKey: key
+            });
           });
         }
-        packages = nextList;
-        savePackagesCache(packages);
-        rebuildIndexes();
-        scheduleRenders();
+
+        records.sort((a, b) => new Date(b.date) - new Date(a.date));
+        localStorage.setItem('offlineCacheRecords', JSON.stringify(records));
+
+        refreshUI();
+        checkPreviousDayCarryover();
       });
     }
 
-    function scheduleRenders() {
-      clearTimeout(renderTimeout);
-      renderTimeout = setTimeout(() => {
-        renderGeneralCards();
-        renderScannedChips();
-        executeSearch();
-        generateClientReport();
-        recalcCuadre();
-        if (document.getElementById('auditResults').style.display === 'block') {
-          processInventoryAudit();
-        }
-      }, 60);
-    }
+    function refreshUI() {
+      const dateCounts = {};
+      let hasDuplicates = false;
+      records.forEach(r => {
+        dateCounts[r.date] = (dateCounts[r.date] || 0) + 1;
+        if (dateCounts[r.date] > 1) hasDuplicates = true;
+      });
+      document.getElementById('btnMergeDuplicates').style.display = hasDuplicates ? 'inline-block' : 'none';
 
-    function checkUnregisteredAlert(code) {
-      const alertBox = document.getElementById('unregisteredScanAlert');
-      if (!packageByTrackingMap.has(code)) {
-        alertBox.className = 'scan-alert-box show';
-        alertBox.innerHTML = `
-          <div>🚨 <strong>Paquete NO registrado:</strong> <code>${code}</code></div>
-          <button type="button" class="btn-quick-register" onclick="openQuickRegisterModal('${code}')">➕ Registrar ahora</button>
-        `;
-        showToast(`🚨 Paquete NO registrado: ${code}`, 'error');
-      } else {
-        alertBox.className = 'scan-alert-box';
-        alertBox.innerHTML = '';
+      const currentSelectVal = document.getElementById('fortnightSelect').value;
+      populateFortnightDropdown();
+      if (currentSelectVal && Array.from(document.getElementById('fortnightSelect').options).some(o => o.value === currentSelectVal)) {
+        document.getElementById('fortnightSelect').value = currentSelectVal;
       }
+      applyFilter();
     }
 
-    function openQuickRegisterModal(code) {
-      const jmxCode = normalizeJmxCode(code);
-      if (!jmxCode) {
-        showToast('⛔ Solo se permiten guías que inicien con JMX', 'error');
-        return;
+    function editRecord(firebaseKey) {
+      const rec = records.find(r => r.firebaseKey === firebaseKey);
+      if (!rec) return;
+
+      isEditingDirectly = true;
+      document.getElementById('carryoverBanner').style.display = 'none';
+      document.getElementById('regDate').value = rec.date;
+
+      allInputIds.forEach(id => {
+        const val = rec[id] || 0;
+        document.getElementById(id).value = val > 0 ? val : '';
+      });
+
+      if (rec.anomalias && !rec.anomNoEntregado) {
+        document.getElementById('anomNoEntregado').value = rec.anomalias;
       }
-      document.getElementById('quickTracking').value = jmxCode;
-      document.getElementById('quickPerson').value = '';
-      document.getElementById('quickPhone').value = '';
-      document.getElementById('quickPhone2').value = '';
-      document.getElementById('quickPhone3').value = '';
-      document.getElementById('quickDesc').value = '';
-      document.getElementById('quickIsIndefinite').checked = false;
-      document.getElementById('quickStatus').value = 'Resguardado';
-      document.getElementById('quickRegisterModal').style.display = 'flex';
-      setTimeout(() => document.getElementById('quickPerson').focus(), 60);
+      if (rec.malClasificados && !rec.anomMalClasificado) {
+        document.getElementById('anomMalClasificado').value = rec.malClasificados;
+      }
+      if (rec.rechazados && !rec.devRechazado) {
+        document.getElementById('devRechazado').value = rec.rechazados;
+      }
+      if (rec.devoluciones && !rec.devTresVisitas) {
+        document.getElementById('devTresVisitas').value = rec.devoluciones;
+      }
+
+      if ((rec.paul || 0) > 0 || (rec.lorena || 0) > 0 || (rec.selene || 0) > 0) {
+        toggleSupportUsers(true);
+      }
+
+      document.getElementById('editingBannerText').innerText = `✏️ Editando cierre del ${rec.date}`;
+      document.getElementById('editingBanner').style.display = 'flex';
+      document.getElementById('submitBtn').innerText = `Actualizar Registro del ${rec.date}`;
+      document.getElementById('submitBtn').style.backgroundColor = '#0284c7';
+
+      updateLiveBalance();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function closeQuickRegisterModal() {
-      document.getElementById('quickRegisterModal').style.display = 'none';
+    function cancelEditMode() {
+      isEditingDirectly = false;
+      resetFormInputs();
     }
 
-    function handleQuickRegisterSubmit(e) {
+    function resetFormInputs() {
+      isEditingDirectly = false;
+      allInputIds.forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      document.getElementById('regDate').value = getTodayFormatted();
+      document.getElementById('editingBanner').style.display = 'none';
+      document.getElementById('submitBtn').innerText = 'Guardar Registro';
+      document.getElementById('submitBtn').style.backgroundColor = 'var(--success-color)';
+      updateLiveBalance();
+      checkPreviousDayCarryover();
+    }
+
+    const form = document.getElementById('deliveryForm');
+    form.addEventListener('submit', function(e) {
       e.preventDefault();
-      const tracking = normalizeJmxCode(document.getElementById('quickTracking').value);
-      if (!tracking) {
-        showToast('⛔ Solo se permiten guías que inicien con JMX', 'error');
-        return;
-      }
-      const person = document.getElementById('quickPerson').value.trim();
-      const phone = document.getElementById('quickPhone').value.trim();
-      const altPhone = document.getElementById('quickPhone2').value.trim();
-      const phone3 = document.getElementById('quickPhone3').value.trim();
-      const description = document.getElementById('quickDesc').value.trim() || '---';
-      const isIndefinite = document.getElementById('quickIsIndefinite').checked;
-      const status = document.getElementById('quickStatus').value;
 
-      const now = new Date();
-      now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-      const nowStr = now.toISOString().slice(0, 16);
-
-      const newPackage = {
-        id: Date.now(),
-        tracking,
-        person,
-        phone,
-        altPhone,
-        phone3,
-        description,
-        status,
-        isIndefinite,
-        anomalyNote: status === 'Anomalía' ? 'Detectado sin registro en inventario' : '',
-        anomalyDate: status === 'Anomalía' ? nowStr : null,
-        entryDate: nowStr,
-        signedDate: status === 'Entregado' ? nowStr : null,
-        evidencePhoto: null
-      };
-
-      db.ref('packages').push(newPackage, (err) => {
-        if (!err) {
-          scannedPhysicalTrackings.add(tracking);
-          saveInventoryToLocalStorage();
-          closeQuickRegisterModal();
-          document.getElementById('unregisteredScanAlert').className = 'scan-alert-box';
-          document.getElementById('unregisteredScanAlert').innerHTML = '';
-          showToast(`✅ ${tracking} registrado`, 'success');
-        } else {
-          showToast('Error al guardar el paquete', 'error');
-        }
+      const date = document.getElementById('regDate').value;
+      const incoming = {};
+      allInputIds.forEach(id => {
+        incoming[id] = getVal(id);
       });
-    }
 
-    function searchPackages() {
-      clearTimeout(searchTimeout);
-      searchTimeout = setTimeout(() => {
-        executeSearch();
-      }, 160);
-    }
+      const existingRecord = records.find(r => r.date === date);
 
-    function executeSearch() {
-      const query = document.getElementById('searchInput').value.trim().toLowerCase();
-      const resultsContainer = document.getElementById('searchResults');
-      const riskBanner = document.getElementById('riskBanner');
-
-      if (!query) {
-        resultsContainer.style.display = 'none';
-        riskBanner.style.display = 'none';
+      if (isEditingDirectly && existingRecord) {
+        saveRecord(existingRecord.firebaseKey, date, incoming);
         return;
       }
 
-      const filtered = packages.filter(p =>
-        (p.person && p.person.toLowerCase().includes(query)) ||
-        (p.phone && String(p.phone).toLowerCase().includes(query)) ||
-        (p.altPhone && String(p.altPhone).toLowerCase().includes(query)) ||
-        (p.phone3 && String(p.phone3).toLowerCase().includes(query)) ||
-        (p.tracking && p.tracking.toLowerCase().includes(query))
-      );
-
-      filtered.sort((a, b) => {
-        const aIsDelivered = a.status === 'Entregado' ? 1 : 0;
-        const bIsDelivered = b.status === 'Entregado' ? 1 : 0;
-        if (aIsDelivered !== bIsDelivered) return aIsDelivered - bIsDelivered;
-        return new Date(b.entryDate || b.id) - new Date(a.entryDate || a.id);
-      });
-
-      resultsContainer.style.display = 'block';
-
-      const totalAnomalies = filtered.filter(p => p.status === 'Anomalía' || p.anomalyDate).length;
-      const totalPending = filtered.filter(p => p.status === 'Resguardado').length;
-      const totalSigned = filtered.filter(p => p.status === 'Entregado').length;
-
-      document.getElementById('statAnomalies').textContent = totalAnomalies;
-      document.getElementById('statPending').textContent = totalPending;
-      document.getElementById('statSigned').textContent = totalSigned;
-
-      if (filtered.length > 0) {
-        riskBanner.style.display = 'block';
-        if (totalAnomalies >= 3) {
-          riskBanner.className = 'risk-banner risk-high';
-          riskBanner.innerHTML = `🚨 <strong>CLIENTE CRÍTICO EN ANOMALÍAS (${totalAnomalies} fallos)</strong><br>DENEGAR NUEVO SERVICIO / DEVOLVER PAQUETE A REMITENTE SI NO RECIBE DÍA 1.`;
-        } else if (totalPending >= 4) {
-          riskBanner.className = 'risk-banner risk-medium';
-          riskBanner.innerHTML = `⚠️ <strong>VARIOS PAQUETES EN RESGUARDO (${totalPending})</strong><br>Verificar si el cliente acumula resguardos pendientes.`;
-        } else {
-          riskBanner.className = 'risk-banner risk-low';
-          riskBanner.innerHTML = `🟢 <strong>CLIENTE DENTRO DE LÍMITES PERMITIDOS</strong><br>Cuenta con historial aceptable de entregas.`;
-        }
+      if (!existingRecord) {
+        saveRecord(null, date, incoming);
       } else {
-        riskBanner.style.display = 'none';
-      }
-
-      const body = document.getElementById('searchResultsBody');
-      body.innerHTML = '';
-      if (filtered.length === 0) {
-        body.innerHTML = `<tr><td colspan="3" class="empty-message">No se encontraron coincidencias.</td></tr>`;
-        return;
-      }
-
-      const limitedFiltered = filtered.slice(0, 50);
-      limitedFiltered.forEach(pkg => {
-        const badgeClass = pkg.status === 'Entregado' ? 'badge-entregado' : (pkg.status === 'Anomalía' ? 'badge-anomalia' : 'badge-resguardo');
-        let actionBtn = '';
-        let photoBtnHtml = '';
-
-        if (pkg.status !== 'Entregado') {
-          actionBtn = `<button class="btn-action" onclick="event.stopPropagation(); markAsDelivered('${pkg.firebaseKey}')">Entregar</button>`;
-          if (pkg.evidencePhoto) {
-            photoBtnHtml = `<br><button class="btn-photo" onclick="event.stopPropagation(); showPhotoModal('${pkg.evidencePhoto}')">📷 Ver Foto</button>`;
+        const conflicts = [];
+        allInputIds.forEach(key => {
+          const oldVal = existingRecord[key] || 0;
+          const newVal = incoming[key];
+          if (newVal > 0 && oldVal > 0) {
+            conflicts.push({
+              key,
+              label: fieldLabels[key],
+              oldVal,
+              newVal
+            });
           }
-        } else {
-          actionBtn = `<span style="color:#16a34a; font-weight:bold; font-size:0.75rem;">✅ Entregado</span>`;
-          if (pkg.evidencePhoto) {
-            photoBtnHtml = `<br><button class="btn-photo" onclick="event.stopPropagation(); showPhotoModal('${pkg.evidencePhoto}')">📷 Ver Foto</button> <button class="btn-upload-photo" onclick="event.stopPropagation(); markAsDelivered('${pkg.firebaseKey}', true)">✏️ Cambiar Foto</button>`;
-          } else {
-            photoBtnHtml = `<br><button class="btn-upload-photo" onclick="event.stopPropagation(); markAsDelivered('${pkg.firebaseKey}', true)">📷 Subir Foto</button>`;
-          }
-        }
-
-        let datesHtml = `<small style="color:#475569;"><strong>Ingreso:</strong> ${formatDate(pkg.entryDate)}</small>`;
-        if (pkg.status === 'Entregado') {
-          datesHtml += `<br><small style="color:#16a34a; font-weight:bold;"><strong>Entregado:</strong> ${formatDate(pkg.signedDate)}</small>`;
-        } else {
-          datesHtml += `<br><small style="color:#b45309;"><strong>Resguardo:</strong> ${calculateDaysInStorage(pkg.entryDate, pkg.isIndefinite)}</small>`;
-        }
-
-        const anomalyText = pkg.anomalyNote ? `<br><small style="color:#991b1b;">⚠️ ${pkg.anomalyNote}</small>` : '';
-
-        body.innerHTML += `
-          <tr class="search-row-clickable" onclick="scrollToPackage('${pkg.firebaseKey}')">
-            <td><strong>${pkg.person}</strong><br><small style="color:#64748b">${pkg.tracking}</small>${anomalyText}${photoBtnHtml}</td>
-            <td>${datesHtml}</td>
-            <td style="white-space: nowrap;">
-              <span class="badge ${badgeClass}" style="margin-bottom: 4px;">${pkg.status}</span><br>
-              <button class="btn-edit" onclick="event.stopPropagation(); openEditModal('${pkg.firebaseKey}')">✏️ Editar</button>
-              ${actionBtn}
-              <button class="btn-delete" onclick="event.stopPropagation(); deleteRecord('${pkg.firebaseKey}')">🗑️ Borrar</button>
-            </td>
-          </tr>
-        `;
-      });
-    }
-
-    function getParsedTrackings() {
-      const rawText = document.getElementById('trackingNum').value;
-      if (!rawText) return [];
-      return rawText
-        .split(/[\n,;\s]+/)
-        .map(t => t.trim())
-        .filter(t => t.length > 0);
-    }
-
-    function updateTrackingPreview() {
-      const rawItems = getParsedTrackings();
-      const validJmx = rawItems.map(t => normalizeJmxCode(t)).filter(Boolean);
-      const previewDiv = document.getElementById('trackingPreview');
-      const submitBtn = document.getElementById('saveSubmitBtn');
-
-      if (validJmx.length === 0) {
-        previewDiv.innerHTML = '';
-        submitBtn.textContent = "Guardar Registro";
-        return;
-      }
-
-      let chipsHtml = `<span style="font-size:0.75rem; color:#475569; display:block; margin-bottom:2px;">Guías JMX válidas (${validJmx.length}):</span>`;
-      validJmx.forEach(t => {
-        chipsHtml += `<span class="tracking-chip">📦 ${t}</span>`;
-      });
-      previewDiv.innerHTML = chipsHtml;
-      submitBtn.textContent = validJmx.length > 1
-        ? `Guardar ${validJmx.length} Registros Independientes`
-        : "Guardar Registro";
-    }
-
-    function addCodeToInventory(rawVal, silentToast = false) {
-      const code = normalizeJmxCode(rawVal);
-      if (!code) {
-        if (!silentToast) showToast('⛔ Solo se permiten guías que inicien con JMX', 'error');
-        return;
-      }
-
-      const isNewToList = !scannedPhysicalTrackings.has(code);
-      if (isNewToList) {
-        scannedPhysicalTrackings.add(code);
-        saveInventoryToLocalStorage();
-        renderScannedChips();
-        if (!silentToast) showToast(`➕ Agregada a revisión: ${code}`, 'info');
-      } else if (!silentToast) {
-        showToast(`⚠️ ${code} ya está en la lista`, 'warn');
-      }
-
-      checkUnregisteredAlert(code);
-    }
-
-    function addPhysicalItem() {
-      const input = document.getElementById('inventoryScanInput');
-      const rawVal = input.value.trim();
-      if (!rawVal) return;
-      addCodeToInventory(rawVal, false);
-      input.value = '';
-    }
-
-    function removePhysicalItem(tracking) {
-      scannedPhysicalTrackings.delete(tracking);
-      saveInventoryToLocalStorage();
-      renderScannedChips();
-    }
-
-    function renderScannedChips() {
-      const container = document.getElementById('scannedChipsContainer');
-      if (scannedPhysicalTrackings.size === 0) {
-        container.innerHTML = `<small style="color:#94a3b8;" id="emptyInventoryHint">Ninguna guía agregada a la revisión física aún.</small>`;
-        return;
-      }
-      container.innerHTML = '';
-      scannedPhysicalTrackings.forEach(track => {
-        const isRegistered = packageByTrackingMap.has(track);
-        const chip = document.createElement('span');
-        chip.className = isRegistered ? 'inventory-chip' : 'inventory-chip chip-unregistered';
-        chip.title = isRegistered ? 'Registrado en sistema' : 'No registrado en sistema';
-        chip.innerHTML = `${isRegistered ? '📦' : '🚨'} ${track} <span class="remove-chip" onclick="removePhysicalItem('${track}')">✕</span>`;
-        container.appendChild(chip);
-      });
-    }
-
-    function clearInventoryAudit() {
-      if (scannedPhysicalTrackings.size === 0) {
-        document.getElementById('auditResults').style.display = 'none';
-        document.getElementById('unregisteredScanAlert').className = 'scan-alert-box';
-        return;
-      }
-      if (confirm('¿Deseas limpiar todas las guías escaneadas del control de inventario?')) {
-        scannedPhysicalTrackings.clear();
-        localStorage.removeItem('scannedPhysicalTrackings');
-        renderScannedChips();
-        document.getElementById('auditResults').style.display = 'none';
-        document.getElementById('unregisteredScanAlert').className = 'scan-alert-box';
-        showToast('Inventario físico limpiado', 'info');
-      }
-    }
-
-    function copyInventoryBackup() {
-      if (scannedPhysicalTrackings.size === 0) {
-        showToast('No hay guías escaneadas para copiar', 'warn');
-        return;
-      }
-      const textToCopy = Array.from(scannedPhysicalTrackings).join('\n');
-      navigator.clipboard.writeText(textToCopy).then(() => {
-        showToast('📋 Guías copiadas al portapapeles', 'success');
-      }).catch(() => {
-        showToast('No se pudo copiar al portapapeles', 'error');
-      });
-    }
-
-    function openPasteModal() {
-      document.getElementById('pasteTrackingsText').value = '';
-      document.getElementById('pasteModal').style.display = 'flex';
-      setTimeout(() => document.querySelector('#pasteModal .modal-content').focus(), 50);
-    }
-
-    function closePasteModal() {
-      document.getElementById('pasteModal').style.display = 'none';
-    }
-
-    function processPastedTrackings() {
-      const rawText = document.getElementById('pasteTrackingsText').value;
-      if (!rawText) {
-        closePasteModal();
-        return;
-      }
-
-      const items = rawText.split(/[\n,;\s]+/).filter(t => t.trim().length > 0);
-      let addedCount = 0;
-      let rejectedCount = 0;
-      let unregisteredCount = 0;
-
-      items.forEach(raw => {
-        const code = normalizeJmxCode(raw);
-        if (!code) {
-          rejectedCount++;
-          return;
-        }
-        if (!packageByTrackingMap.has(code)) unregisteredCount++;
-        if (!scannedPhysicalTrackings.has(code)) {
-          scannedPhysicalTrackings.add(code);
-          addedCount++;
-        }
-      });
-
-      saveInventoryToLocalStorage();
-      renderScannedChips();
-      closePasteModal();
-      showToast(
-        `📥 JMX agregadas: ${addedCount} | Rechazadas: ${rejectedCount} | Sin registrar: ${unregisteredCount}`,
-        (unregisteredCount > 0 || rejectedCount > 0) ? 'warn' : 'success'
-      );
-    }
-
-    function processInventoryAudit() {
-      const resultsContainer = document.getElementById('auditResults');
-      const countMatchedEl = document.getElementById('countMatched');
-      const missingContainer = document.getElementById('missingAuditContainer');
-      const missingTbody = document.getElementById('missingAuditTableBody');
-      const missingCountBadge = document.getElementById('missingCountBadge');
-      const unregisteredContainer = document.getElementById('unregisteredAuditContainer');
-      const unregisteredTbody = document.getElementById('unregisteredAuditTableBody');
-
-      missingTbody.innerHTML = '';
-      unregisteredTbody.innerHTML = '';
-
-      const activeResguardoInSystem = packages.filter(p => p.status === 'Resguardado');
-      const systemTrackingsSet = new Set(activeResguardoInSystem.map(p => (p.tracking || '').toUpperCase()));
-
-      let matchedCount = 0;
-      const unregisteredTrackings = [];
-
-      scannedPhysicalTrackings.forEach(scannedTrack => {
-        if (!normalizeJmxCode(scannedTrack)) return;
-        if (systemTrackingsSet.has(scannedTrack)) {
-          matchedCount++;
-        } else if (!packageByTrackingMap.has(scannedTrack)) {
-          unregisteredTrackings.push(scannedTrack);
-        }
-      });
-
-      const missingPhysical = activeResguardoInSystem.filter(p => {
-        const track = (p.tracking || '').toUpperCase();
-        return !scannedPhysicalTrackings.has(track);
-      });
-
-      resultsContainer.style.display = 'block';
-      countMatchedEl.textContent = `${matchedCount} paquete(s)`;
-      missingCountBadge.textContent = missingPhysical.length;
-
-      if (unregisteredTrackings.length > 0) {
-        unregisteredContainer.style.display = 'block';
-        unregisteredTrackings.forEach(track => {
-          unregisteredTbody.innerHTML += `
-            <tr>
-              <td><strong>${track}</strong></td>
-              <td><span class="badge badge-anomalia">No registrado</span></td>
-              <td>
-                <button class="btn-quick-register" onclick="openQuickRegisterModal('${track}')">➕ Registrar aquí</button>
-              </td>
-            </tr>
-          `;
         });
-      } else {
-        unregisteredContainer.style.display = 'none';
-      }
 
-      if (missingPhysical.length > 0) {
-        missingContainer.style.display = 'block';
-        missingPhysical.forEach(pkg => {
-          missingTbody.innerHTML += `
-            <tr>
-              <td><strong>${pkg.tracking}</strong></td>
-              <td>${pkg.person}</td>
-              <td><small>${formatDate(pkg.entryDate)}</small></td>
-              <td>
-                <button class="btn-action" onclick="markAsDelivered('${pkg.firebaseKey}')">✅ Entregado</button>
-              </td>
-            </tr>
-          `;
-        });
-      } else {
-        missingContainer.style.display = 'none';
-      }
-    }
-
-    function setCurrentDate() {
-      const now = new Date();
-      now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-      document.getElementById('entryDate').value = now.toISOString().slice(0, 16);
-    }
-
-    function setDefaultReportDates() {
-      const today = new Date();
-      const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
-      document.getElementById('reportStartDate').value = firstDay.toISOString().slice(0, 10);
-      document.getElementById('reportEndDate').value = today.toISOString().slice(0, 10);
-    }
-
-    function toggleAnomalyMode() {
-      const status = document.getElementById('status').value;
-      const isAnomaly = status === 'Anomalía';
-      document.getElementById('anomalyGroup').style.display = isAnomaly ? 'block' : 'none';
-      document.getElementById('trackingNum').required = !isAnomaly;
-      document.getElementById('indefiniteResguardoGroup').style.display = status === 'Resguardado' ? 'block' : 'none';
-    }
-
-    function checkCustomReason() {
-      const sel = document.getElementById('anomalyReasonSelect').value;
-      const customInput = document.getElementById('anomalyNote');
-      if (sel === 'OTRO') {
-        customInput.style.display = 'block';
-        customInput.required = true;
-      } else {
-        customInput.style.display = 'none';
-        customInput.required = false;
-      }
-    }
-
-    function getUniqueClientsList() {
-      const uniqueClients = [];
-      const seen = new Set();
-      packages.forEach(p => {
-        if (!p.phone && !p.person) return;
-        const k = `${(p.phone || '').trim()}|${(p.person || '').trim().toLowerCase()}`;
-        if (!seen.has(k)) {
-          seen.add(k);
-          uniqueClients.push({
-            phone: p.phone || '',
-            person: p.person || '',
-            altPhone: p.altPhone || '',
-            phone3: p.phone3 || ''
-          });
-        }
-      });
-      return uniqueClients;
-    }
-
-    function handleAutoComplete(type, mode = 'main') {
-      const uniqueClients = getUniqueClientsList();
-      const isQuick = mode === 'quick';
-
-      const phoneInputId = isQuick ? 'quickPhone' : 'phone';
-      const personInputId = isQuick ? 'quickPerson' : 'personName';
-      const phoneListId = isQuick ? 'quickPhoneSuggestions' : 'phoneSuggestions';
-      const personListId = isQuick ? 'quickPersonSuggestions' : 'nameSuggestions';
-
-      if (type === 'phone') {
-        const query = document.getElementById(phoneInputId).value.trim().toLowerCase();
-        const list = document.getElementById(phoneListId);
-        list.innerHTML = '';
-        if (!query) { list.style.display = 'none'; return; }
-
-        const matches = uniqueClients.filter(c => c.phone.toLowerCase().includes(query));
-        if (matches.length > 0) {
-          list.style.display = 'block';
-          matches.slice(0, 12).forEach(m => {
-            const item = document.createElement('div');
-            item.className = 'autocomplete-item';
-            item.innerHTML = `<strong>${m.phone}</strong> - ${m.person}`;
-            item.onclick = () => selectClient(m, mode);
-            list.appendChild(item);
-          });
+        if (conflicts.length > 0) {
+          pendingConflict = { existingRecord, date, incoming };
+          showConflictModal(date, conflicts);
         } else {
-          list.style.display = 'none';
-        }
-      } else if (type === 'name') {
-        const query = document.getElementById(personInputId).value.trim().toLowerCase();
-        const list = document.getElementById(personListId);
-        list.innerHTML = '';
-        if (!query) { list.style.display = 'none'; return; }
-
-        const matches = uniqueClients.filter(c => c.person.toLowerCase().includes(query));
-        if (matches.length > 0) {
-          list.style.display = 'block';
-          matches.slice(0, 12).forEach(m => {
-            const item = document.createElement('div');
-            item.className = 'autocomplete-item';
-            item.innerHTML = `<strong>${m.person}</strong> - ${m.phone}`;
-            item.onclick = () => selectClient(m, mode);
-            list.appendChild(item);
+          const merged = {};
+          allInputIds.forEach(key => {
+            merged[key] = (existingRecord[key] || 0) + incoming[key];
           });
-        } else {
-          list.style.display = 'none';
+          saveRecord(existingRecord.firebaseKey, date, merged);
         }
       }
-    }
-
-    function selectClient(client, mode = 'main') {
-      const isQuick = mode === 'quick';
-
-      document.getElementById(isQuick ? 'quickPhone' : 'phone').value = client.phone;
-      document.getElementById(isQuick ? 'quickPerson' : 'personName').value = client.person;
-      document.getElementById(isQuick ? 'quickPhone2' : 'altPhone').value = client.altPhone || '';
-      document.getElementById(isQuick ? 'quickPhone3' : 'phone3').value = client.phone3 || '';
-
-      ['phoneSuggestions', 'nameSuggestions', 'quickPhoneSuggestions', 'quickPersonSuggestions'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.style.display = 'none';
-      });
-
-      const hasIndefiniteHistory = packages.some(p =>
-        ((client.phone && p.phone === client.phone) ||
-         (client.person && p.person && p.person.toLowerCase() === client.person.toLowerCase())) &&
-        p.isIndefinite === true
-      );
-
-      document.getElementById(isQuick ? 'quickIsIndefinite' : 'isIndefinite').checked = hasIndefiniteHistory;
-    }
-
-    function getStorageDaysCount(entryDateStr, isIndefinite) {
-      if (isIndefinite) return -1;
-      if (!entryDateStr) return 0;
-      const entryDate = new Date(entryDateStr);
-      const now = new Date();
-      const entryMidnight = new Date(entryDate.getFullYear(), entryDate.getMonth(), entryDate.getDate());
-      const nowMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      return Math.round((nowMidnight - entryMidnight) / (1000 * 60 * 60 * 24));
-    }
-
-    function calculateDaysInStorage(entryDateStr, isIndefinite) {
-      const diffDays = getStorageDaysCount(entryDateStr, isIndefinite);
-      if (diffDays === -1) return '♾️ Indefinido';
-      if (diffDays <= 0) return 'Hoy';
-      if (diffDays === 1) return '1 día';
-      return `${diffDays} días`;
-    }
-
-    function compressAndConvertImage(fileInput) {
-      return new Promise((resolve) => {
-        const file = fileInput && fileInput.files ? fileInput.files[0] : null;
-        if (!file) { resolve(null); return; }
-
-        const reader = new FileReader();
-        reader.readAsDataURL(file);
-        reader.onload = (e) => {
-          const img = new Image();
-          img.src = e.target.result;
-          img.onload = () => {
-            const canvas = document.createElement('canvas');
-            const maxWidth = 720;
-            const scaleSize = maxWidth / img.width;
-            canvas.width = (img.width > maxWidth) ? maxWidth : img.width;
-            canvas.height = (img.width > maxWidth) ? (img.height * scaleSize) : img.height;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            resolve(canvas.toDataURL('image/jpeg', 0.55));
-          };
-        };
-      });
-    }
-
-    document.getElementById('packageForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const entryDate = document.getElementById('entryDate').value;
-      const status = document.getElementById('status').value;
-      const rawTrackings = getParsedTrackings();
-
-      const invalidTrackings = rawTrackings.filter(t => !normalizeJmxCode(t));
-      if (invalidTrackings.length > 0) {
-        showToast(`⛔ Solo se permiten guías que inicien con JMX (inválida: ${invalidTrackings.join(', ')})`, 'error');
-        return;
-      }
-
-      const cleanTrackings = rawTrackings.map(t => normalizeJmxCode(t));
-      if (status !== 'Anomalía' && cleanTrackings.length === 0) {
-        showToast('Ingresa al menos una guía que inicie con JMX', 'warn');
-        return;
-      }
-
-      const existingTrackings = [];
-      cleanTrackings.forEach(t => {
-        if (t && packageByTrackingMap.has(t)) {
-          existingTrackings.push(t);
-        }
-      });
-
-      if (existingTrackings.length > 0) {
-        showToast(`⚠️ Guía(s) ya registrada(s): ${existingTrackings.join(', ')}`, 'warn');
-        return;
-      }
-
-      const photoBase64 = await compressAndConvertImage(document.getElementById('evidencePhoto'));
-
-      let note = '';
-      if (status === 'Anomalía') {
-        const selReason = document.getElementById('anomalyReasonSelect').value;
-        note = selReason === 'OTRO' ? document.getElementById('anomalyNote').value.trim() : selReason;
-      }
-
-      const person = document.getElementById('personName').value.trim();
-      const phone = document.getElementById('phone').value.trim();
-      const altPhone = document.getElementById('altPhone').value.trim() || '';
-      const phone3 = document.getElementById('phone3').value.trim() || '';
-      const description = document.getElementById('description').value.trim() || '---';
-      const isIndefinite = status === 'Resguardado' ? document.getElementById('isIndefinite').checked : false;
-
-      const itemsToRegister = cleanTrackings.length > 0 ? cleanTrackings : [''];
-
-      itemsToRegister.forEach((t, idx) => {
-        const newPackage = {
-          id: Date.now() + idx,
-          tracking: t || 'JMX-SN-' + Date.now().toString().slice(-4),
-          person,
-          phone,
-          altPhone,
-          phone3,
-          description,
-          status,
-          isIndefinite,
-          anomalyNote: note,
-          anomalyDate: status === 'Anomalía' ? entryDate : null,
-          entryDate,
-          signedDate: status === 'Entregado' ? entryDate : null,
-          evidencePhoto: photoBase64 || null
-        };
-        db.ref('packages').push(newPackage);
-      });
-
-      document.getElementById('trackingNum').value = '';
-      document.getElementById('personName').value = '';
-      document.getElementById('phone').value = '';
-      document.getElementById('altPhone').value = '';
-      document.getElementById('phone3').value = '';
-      document.getElementById('description').value = '';
-      document.getElementById('anomalyNote').value = '';
-      document.getElementById('evidencePhoto').value = '';
-      document.getElementById('isIndefinite').checked = false;
-      document.getElementById('status').value = 'Resguardado';
-      updateTrackingPreview();
-      toggleAnomalyMode();
-      setCurrentDate();
-      showToast('✅ Registro guardado en la nube', 'success');
     });
 
-    function importDataToFirebase(event) {
-      const file = event.target.files[0];
-      if (!file) return;
+    function showConflictModal(date, conflicts) {
+      document.getElementById('modalDescText').innerHTML = `En la fecha <strong>${date}</strong> ya hay captura en estos conceptos. ¿Deseas <strong>sumar</strong> o <strong>reemplazar</strong>?`;
+      document.getElementById('conflictDetailsList').innerHTML = conflicts.map(c => `
+        <div class="conflict-item">
+          <span><strong>${c.label}</strong></span>
+          <span>Actual: <strong>${c.oldVal}</strong> → Nuevo: <strong>${c.newVal}</strong></span>
+        </div>
+      `).join('');
+      document.getElementById('conflictModal').style.display = 'flex';
+    }
 
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        try {
-          const importedPackages = JSON.parse(e.target.result);
-          if (Array.isArray(importedPackages)) {
-            let count = 0;
-            importedPackages.forEach(pkg => {
-              const jmx = normalizeJmxCode(pkg.tracking);
-              if (jmx) {
-                db.ref('packages').push({ ...pkg, tracking: jmx });
-                count++;
-              }
-            });
-            showToast(`✅ Respaldo cargado (${count} registros JMX)`, 'success');
-          }
-        } catch (err) {
-          showToast('Error al leer el archivo .json', 'error');
+    function closeConflictModal() {
+      document.getElementById('conflictModal').style.display = 'none';
+      pendingConflict = null;
+    }
+
+    function resolveConflict(mode) {
+      if (!pendingConflict) return;
+      const { existingRecord, date, incoming } = pendingConflict;
+      const finalData = {};
+
+      allInputIds.forEach(key => {
+        const oldVal = existingRecord[key] || 0;
+        const newVal = incoming[key];
+
+        if (newVal === 0) {
+          finalData[key] = oldVal;
+        } else if (mode === 'sum') {
+          finalData[key] = oldVal + newVal;
+        } else if (mode === 'replace') {
+          finalData[key] = newVal;
         }
-      };
-      reader.readAsText(file);
+      });
+
+      saveRecord(existingRecord.firebaseKey, date, finalData);
+      closeConflictModal();
     }
 
-    function toggleEditAnomalyField() {
-      const st = document.getElementById('editStatus').value;
-      document.getElementById('editAnomalyGroup').style.display = st === 'Anomalía' ? 'block' : 'none';
-    }
+    function saveRecord(firebaseKey, date, values) {
+      const totalEntregados = values.oskar + values.damaris + values.zahory + values.isabel +
+                              values.paul + values.lorena + values.selene + values.firmados;
 
-    function openEditModal(key) {
-      const pkg = packages.find(p => p.firebaseKey === key);
-      if (!pkg) return;
-
-      document.getElementById('editKey').value = key;
-      document.getElementById('editStatus').value = pkg.status || 'Resguardado';
-      document.getElementById('editAnomalyNote').value = pkg.anomalyNote || '';
-      toggleEditAnomalyField();
-
-      document.getElementById('editTracking').value = pkg.tracking || '';
-      document.getElementById('editPerson').value = pkg.person || '';
-      document.getElementById('editPhone').value = pkg.phone || '';
-      document.getElementById('editAltPhone').value = pkg.altPhone || '';
-      document.getElementById('editPhone3').value = pkg.phone3 || '';
-      document.getElementById('editDescription').value = pkg.description !== '---' ? pkg.description : '';
-      document.getElementById('editIsIndefinite').checked = pkg.isIndefinite || false;
-      document.getElementById('editEntryDate').value = pkg.entryDate || '';
-
-      document.getElementById('editModal').style.display = 'flex';
-      setTimeout(() => document.querySelector('#editModal .modal-content').focus(), 50);
-    }
-
-    function closeEditModal() { document.getElementById('editModal').style.display = 'none'; }
-
-    function savePackageEdit() {
-      const key = document.getElementById('editKey').value;
-      if (!key) return;
-      const existingPkg = packages.find(p => p.firebaseKey === key);
-
-      const rawTracking = document.getElementById('editTracking').value.trim();
-      const trackingVal = normalizeJmxCode(rawTracking);
-      if (!trackingVal) {
-        showToast('⛔ La guía debe iniciar con JMX', 'error');
-        return;
-      }
-
-      const newStatus = document.getElementById('editStatus').value;
-      const anomalyNote = document.getElementById('editAnomalyNote').value.trim();
-
-      const updatedData = {
-        tracking: trackingVal,
-        person: document.getElementById('editPerson').value.trim(),
-        phone: document.getElementById('editPhone').value.trim(),
-        altPhone: document.getElementById('editAltPhone').value.trim(),
-        phone3: document.getElementById('editPhone3').value.trim(),
-        description: document.getElementById('editDescription').value.trim() || '---',
-        isIndefinite: newStatus === 'Resguardado' ? document.getElementById('editIsIndefinite').checked : false,
-        entryDate: document.getElementById('editEntryDate').value,
-        status: newStatus
+      const targetKey = firebaseKey || String(Date.now());
+      const payload = {
+        id: targetKey,
+        date,
+        ...values,
+        total: totalEntregados
       };
 
-      if (newStatus === 'Anomalía') {
-        updatedData.anomalyNote = anomalyNote || 'Marcado como anomalía';
-        if (!existingPkg || !existingPkg.anomalyDate) {
-          updatedData.anomalyDate = updatedData.entryDate || new Date().toISOString().slice(0, 16);
-        }
-      }
-
-      if (newStatus === 'Entregado' && (!existingPkg || !existingPkg.signedDate)) {
-        const now = new Date();
-        now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-        updatedData.signedDate = now.toISOString().slice(0, 16);
-      }
-
-      db.ref('packages/' + key).update(updatedData, (error) => {
-        if (!error) {
-          closeEditModal();
-          showToast('✅ Cambios guardados', 'success');
-        } else {
-          showToast('Error al actualizar los datos', 'error');
-        }
-      });
-    }
-
-    function markAsDelivered(key, isDeliveredUpdate = false) {
-      document.getElementById('deliverKey').value = key;
-      document.getElementById('deliverCameraInput').value = '';
-      document.getElementById('deliverGalleryInput').value = '';
-      activeDeliverPhotoInput = null;
-      const statusEl = document.getElementById('deliverPhotoStatus');
-      statusEl.textContent = '';
-      statusEl.style.display = 'none';
-      document.getElementById('deliverModalTitle').textContent = isDeliveredUpdate
-        ? "📷 Adjuntar / Actualizar Foto de Evidencia"
-        : "📦 Entregar Paquete";
-      document.getElementById('deliverModal').style.display = 'flex';
-      setTimeout(() => document.querySelector('#deliverModal .modal-content').focus(), 50);
-    }
-
-    function closeDeliverModal() { document.getElementById('deliverModal').style.display = 'none'; }
-
-    async function confirmDeliveryWithPhoto() {
-      const key = document.getElementById('deliverKey').value;
-      if (!key) return;
-
-      const selectedInput = activeDeliverPhotoInput
-        || (document.getElementById('deliverCameraInput').files.length ? document.getElementById('deliverCameraInput') : null)
-        || (document.getElementById('deliverGalleryInput').files.length ? document.getElementById('deliverGalleryInput') : null);
-
-      const photoBase64 = await compressAndConvertImage(selectedInput);
-      const pkg = packages.find(p => p.firebaseKey === key);
-
-      const updatePayload = {};
-      if (pkg && pkg.status !== 'Entregado') {
-        const now = new Date();
-        now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-        updatePayload.status = 'Entregado';
-        updatePayload.signedDate = now.toISOString().slice(0, 16);
-      }
-      if (photoBase64) {
-        updatePayload.evidencePhoto = photoBase64;
-      }
-
-      db.ref('packages/' + key).update(updatePayload, (err) => {
-        if (!err) {
-          closeDeliverModal();
-          showToast(photoBase64 ? '✅ Entregado con foto' : '✅ Marcado como entregado', 'success');
-          if (document.getElementById('auditResults').style.display === 'block') {
-            processInventoryAudit();
-          }
-        } else {
-          showToast('Error al actualizar entrega', 'error');
-        }
-      });
-    }
-
-    function showPhotoModal(photoBase64) {
-      document.getElementById('modalPreviewImage').src = photoBase64;
-      document.getElementById('viewPhotoModal').style.display = 'flex';
-      setTimeout(() => document.querySelector('#viewPhotoModal .modal-content').focus(), 50);
-    }
-
-    function closeViewPhotoModal() { document.getElementById('viewPhotoModal').style.display = 'none'; }
-
-    function openLightbox(imgSrc) {
-      document.getElementById('lightboxImage').src = imgSrc;
-      document.getElementById('lightboxModal').style.display = 'flex';
-    }
-
-    function closeLightbox() { document.getElementById('lightboxModal').style.display = 'none'; }
-
-    function deleteRecord(key) {
-      if (confirm('⚠️ ¿Deseas eliminar este registro de la base de datos?')) {
-        db.ref('packages/' + key).remove((error) => {
-          if (error) showToast('Error al eliminar registro', 'error');
-          else showToast('🗑️ Registro eliminado', 'info');
-        });
-      }
-    }
-
-    function formatDate(dateStr) {
-      if (!dateStr) return '---';
-      return new Date(dateStr).toLocaleString('es-ES', {
-        year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
-      });
-    }
-
-    function formatPhoneDisplay(pkg) {
-      const m = getMetricsForPkg(pkg);
-      let html = `📱 Tel 1: ${m.mainPhone}`;
-      if (m.secondaryPhones.length > 0) {
-        html += ` · 📞 Extra: ${m.secondaryPhones.join(', ')}`;
-      }
-      html += `<span class="client-stats">📦 ${m.activeResguardoCount} resg. (${m.resguardoDaysCount} d) · ✅ ${m.deliveredCount} ent. · 🚨 ${m.anomalyCount} anom.</span>`;
-      return html;
-    }
-
-    function renderGeneralCards() {
-      const container = document.getElementById('generalCardsContainer');
-      container.innerHTML = '';
-
-      const activePackages = packages.filter(p => p.status === 'Resguardado');
-      const totalCount = activePackages.length;
-      document.getElementById('activeResguardoCount').textContent = `Total: ${totalCount}`;
-
-      if (totalCount === 0) {
-        container.innerHTML = `<div class="empty-message">No hay paquetes activos en resguardo.</div>`;
-        return;
-      }
-
-      activePackages.sort((a, b) => new Date(b.entryDate || b.id) - new Date(a.entryDate || a.id));
-
-      activePackages.forEach((pkg, index) => {
-        const pkgNum = totalCount - index;
-        const card = document.createElement('div');
-        card.id = `pkg-card-${pkg.firebaseKey}`;
-        card.className = 'pkg-card';
-
-        const diffDays = getStorageDaysCount(pkg.entryDate, pkg.isIndefinite);
-        let colorKey = '';
-
-        if (!pkg.isIndefinite) {
-          if (diffDays >= 10) { card.classList.add('status-red'); colorKey = 'red'; }
-          else if (diffDays >= 7) { card.classList.add('status-orange'); colorKey = 'orange'; }
-          else if (diffDays >= 2) { card.classList.add('status-yellow'); colorKey = 'yellow'; }
-          else if (diffDays === 1) { card.classList.add('status-green'); colorKey = 'green'; }
-        }
-
-        const daysText = calculateDaysInStorage(pkg.entryDate, pkg.isIndefinite);
-        const daysDisplay = colorKey
-          ? `<span class="day-badge ${colorKey}">${daysText}</span>`
-          : `<span class="badge badge-resguardo">${daysText}</span>`;
-        const badgeIndefinite = pkg.isIndefinite ? `<span class="badge-indefinido">♾️ Indefinido</span>` : '';
-        const descText = (pkg.description && pkg.description !== '---') ? ` · 📝 ${pkg.description}` : '';
-
-        card.innerHTML = `
-          <div class="pkg-card-top">
-            <div class="pkg-card-id-group">
-              <span class="pkg-number">#${pkgNum}</span>
-              <span class="pkg-tracking-pill" title="Toca para copiar guía" onclick="copyTrackingNumber('${pkg.tracking}', event)">${pkg.tracking}</span>
-              ${badgeIndefinite}
-            </div>
-            ${daysDisplay}
-          </div>
-          <div class="pkg-client-name">${pkg.person}</div>
-          <div class="pkg-meta-line">${formatPhoneDisplay(pkg)}</div>
-          <div class="pkg-card-bottom">
-            <span class="pkg-meta-line">🕒 Ingreso: ${formatDate(pkg.entryDate)}${descText}</span>
-            <div class="pkg-card-actions">
-              <button class="btn-edit" onclick="openEditModal('${pkg.firebaseKey}')">✏️ Editar</button>
-              <button class="btn-action" onclick="markAsDelivered('${pkg.firebaseKey}')">Entregar</button>
-            </div>
-          </div>
-        `;
-        container.appendChild(card);
-      });
-    }
-
-    function scrollToPackage(key) {
-      const targetCard = document.getElementById(`pkg-card-${key}`);
-      if (targetCard) {
-        targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        targetCard.classList.remove('highlight-card');
-        void targetCard.offsetWidth;
-        targetCard.classList.add('highlight-card');
+      const idx = records.findIndex(r => r.firebaseKey === targetKey);
+      if (idx >= 0) {
+        records[idx] = { ...payload, firebaseKey: targetKey };
       } else {
-        showToast('Este paquete ya fue entregado o no está en resguardo activo', 'info');
+        records.unshift({ ...payload, firebaseKey: targetKey });
+      }
+      records.sort((a, b) => new Date(b.date) - new Date(a.date));
+      localStorage.setItem('offlineCacheRecords', JSON.stringify(records));
+
+      if (navigator.onLine && isFirebaseConnected && recordsRef) {
+        const submitBtn = document.getElementById('submitBtn');
+        submitBtn.disabled = true;
+        submitBtn.innerText = '⏳ Guardando en nube...';
+
+        recordsRef.child(targetKey).set(payload).then(() => {
+          submitBtn.disabled = false;
+          resetFormInputs();
+        }).catch(() => {
+          submitBtn.disabled = false;
+          enqueueOfflineTask('set', targetKey, payload);
+          resetFormInputs();
+          refreshUI();
+        });
+      } else {
+        enqueueOfflineTask('set', targetKey, payload);
+        resetFormInputs();
+        refreshUI();
+        alert('📴 Guardado en tu teléfono sin internet. Se subirá automáticamente en cuanto tengas conexión.');
       }
     }
 
-    function generateClientReport() {
-      const clientName = document.getElementById('reportClientInput').value.trim().toLowerCase();
-      const startDateStr = document.getElementById('reportStartDate').value;
-      const endDateStr = document.getElementById('reportEndDate').value;
-      const tbody = document.getElementById('reportTableBody');
-      const summaryDiv = document.getElementById('reportSummary');
+    function enqueueOfflineTask(action, key, data = null) {
+      pendingQueue = pendingQueue.filter(t => t.key !== key);
+      pendingQueue.push({
+        taskId: Date.now() + '_' + Math.random(),
+        action,
+        key,
+        data
+      });
+      localStorage.setItem('pendingSyncQueue', JSON.stringify(pendingQueue));
+      updateQueueBanner();
+    }
 
-      if (!clientName) {
-        tbody.innerHTML = `<tr><td colspan="4" class="empty-message">Escribe el nombre de un cliente arriba para ver sus entregas.</td></tr>`;
-        summaryDiv.textContent = '';
-        return;
-      }
+    function mergeDuplicateDates() {
+      if (!confirm('Se unificarán en una sola fila los registros que tengan la misma fecha. ¿Continuar?')) return;
 
-      const startDate = startDateStr ? new Date(startDateStr + 'T00:00:00') : new Date('2000-01-01');
-      const endDate = endDateStr ? new Date(endDateStr + 'T23:59:59') : new Date('2099-12-31');
-
-      const clientDeliveredPackages = packages.filter(p => {
-        const matchesClient = p.person && p.person.toLowerCase().includes(clientName);
-        const matchesStatus = p.status === 'Entregado';
-        const signDate = p.signedDate ? new Date(p.signedDate) : new Date(p.entryDate);
-        return matchesClient && matchesStatus && signDate >= startDate && signDate <= endDate;
+      const grouped = {};
+      records.forEach(r => {
+        if (!grouped[r.date]) grouped[r.date] = [];
+        grouped[r.date].push(r);
       });
 
-      summaryDiv.textContent = `📊 Entregados a "${document.getElementById('reportClientInput').value}": ${clientDeliveredPackages.length} paquete(s).`;
+      Object.keys(grouped).forEach(date => {
+        const list = grouped[date];
+        if (list.length > 1) {
+          const combined = {};
+          allInputIds.forEach(k => combined[k] = 0);
 
+          list.forEach(item => {
+            allInputIds.forEach(k => {
+              combined[k] += (item[k] || 0);
+            });
+          });
+
+          const keepKey = list[0].firebaseKey;
+          saveRecord(keepKey, date, combined);
+
+          for (let i = 1; i < list.length; i++) {
+            const delKey = list[i].firebaseKey;
+            records = records.filter(r => r.firebaseKey !== delKey);
+            if (navigator.onLine && isFirebaseConnected && recordsRef) {
+              recordsRef.child(delKey).remove();
+            } else {
+              enqueueOfflineTask('delete', delKey);
+            }
+          }
+        }
+      });
+      localStorage.setItem('offlineCacheRecords', JSON.stringify(records));
+      refreshUI();
+    }
+
+    function getFortnightRange(d = new Date()) {
+      const year = d.getFullYear();
+      const month = d.getMonth();
+      const day = d.getDate();
+
+      let start, end;
+      if (day <= 15) {
+        start = new Date(year, month, 1);
+        end = new Date(year, month, 15);
+      } else {
+        start = new Date(year, month, 16);
+        end = new Date(year, month + 1, 0);
+      }
+
+      const format = (dt) => {
+        const y = dt.getFullYear();
+        const m = String(dt.getMonth() + 1).padStart(2, '0');
+        const da = String(dt.getDate()).padStart(2, '0');
+        return `${y}-${m}-${da}`;
+      };
+
+      return { startDate: format(start), endDate: format(end) };
+    }
+
+    function populateFortnightDropdown() {
+      const select = document.getElementById('fortnightSelect');
+      select.innerHTML = '';
+
+      const rangesMap = new Map();
+      const currentRange = getFortnightRange(new Date());
+      const labelCurrent = formatFortnightLabel(currentRange.startDate, currentRange.endDate) + " (Actual)";
+      rangesMap.set(currentRange.startDate + '|' + currentRange.endDate, labelCurrent);
+
+      records.forEach(r => {
+        if (!r.date) return;
+        const parts = r.date.split('-');
+        const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+        const range = getFortnightRange(dt);
+        const key = range.startDate + '|' + range.endDate;
+        if (!rangesMap.has(key)) {
+          rangesMap.set(key, formatFortnightLabel(range.startDate, range.endDate));
+        }
+      });
+
+      rangesMap.forEach((label, key) => {
+        const opt = document.createElement('option');
+        opt.value = key;
+        opt.innerText = label;
+        select.appendChild(opt);
+      });
+    }
+
+    function formatFortnightLabel(startStr, endStr) {
+      const months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+      const pStart = startStr.split('-');
+      const pEnd = endStr.split('-');
+      const dayStart = parseInt(pStart[2]);
+      const dayEnd = parseInt(pEnd[2]);
+      const monthName = months[parseInt(pStart[1]) - 1];
+      const year = pStart[0];
+      const qNum = dayStart === 1 ? '1ra' : '2da';
+      return `${qNum} Quincena ${monthName} ${year} (${dayStart} al ${dayEnd})`;
+    }
+
+    function selectFortnightOption() {
+      const val = document.getElementById('fortnightSelect').value;
+      if (!val) return;
+      const [start, end] = val.split('|');
+      document.getElementById('startDate').value = start;
+      document.getElementById('endDate').value = end;
+      applyFilter();
+    }
+
+    function loadCurrentFortnight() {
+      const range = getFortnightRange(new Date());
+      document.getElementById('startDate').value = range.startDate;
+      document.getElementById('endDate').value = range.endDate;
+      document.getElementById('fortnightSelect').value = range.startDate + '|' + range.endDate;
+      applyFilter();
+    }
+
+    function applyFilter() {
+      const startDate = document.getElementById('startDate').value;
+      const endDate = document.getElementById('endDate').value;
+
+      let filtered = records;
+      if (startDate) filtered = filtered.filter(r => r.date >= startDate);
+      if (endDate) filtered = filtered.filter(r => r.date <= endDate);
+
+      currentFilteredRecords = filtered;
+
+      let totals = {};
+      allInputIds.forEach(k => totals[k] = 0);
+      let totalAnomPeriod = 0;
+      let totalDevPeriod = 0;
+
+      filtered.forEach(r => {
+        allInputIds.forEach(k => {
+          totals[k] += (r[k] || 0);
+        });
+        totalAnomPeriod += getAnomTotal(r);
+        totalDevPeriod += getDevTotal(r);
+      });
+
+      const grandTotalDelivered = totals.oskar + totals.damaris + totals.zahory + totals.isabel +
+                                  totals.paul + totals.lorena + totals.selene + totals.firmados;
+
+      const avgDaily = filtered.length > 0 ? Math.round(grandTotalDelivered / filtered.length) : 0;
+
+      const cardsContainer = document.getElementById('summaryCardsContainer');
+      let cardsHTML = `
+        <div class="summary-card"><span>Oskar Macías</span><strong>${totals.oskar}</strong></div>
+        <div class="summary-card"><span>Damaris Vega</span><strong>${totals.damaris}</strong></div>
+        <div class="summary-card"><span>Zahory Garcia</span><strong>${totals.zahory}</strong></div>
+        <div class="summary-card"><span>Isabel Villa</span><strong>${totals.isabel}</strong></div>
+      `;
+
+      if (totals.paul > 0) cardsHTML += `<div class="summary-card extra-card"><span>Paul Chavez</span><strong>${totals.paul}</strong></div>`;
+      if (totals.lorena > 0) cardsHTML += `<div class="summary-card extra-card"><span>Lorena Gutierrez</span><strong>${totals.lorena}</strong></div>`;
+      if (totals.selene > 0) cardsHTML += `<div class="summary-card extra-card"><span>Selene Berreaza</span><strong>${totals.selene}</strong></div>`;
+
+      cardsHTML += `
+        <div class="summary-card special-card"><span>Firmados</span><strong>${totals.firmados}</strong></div>
+        <div class="summary-card total-highlight"><span>TOTAL ENTREGADOS</span><strong>${grandTotalDelivered}</strong></div>
+        <div class="summary-card meta-card"><span>📥 Llegaron Nuevos</span><strong>${totals.llegaron}</strong></div>
+        <div class="summary-card anom-card"><span>⚠️ Anomalías (Total)</span><strong>${totalAnomPeriod}</strong></div>
+        <div class="summary-card dev-card"><span>↩️ Dev. Bodega (Total)</span><strong>${totalDevPeriod}</strong></div>
+        <div class="summary-card meta-card"><span>📊 Promedio / Día</span><strong>${avgDaily}</strong></div>
+      `;
+
+      cardsContainer.innerHTML = cardsHTML;
+      renderDynamicTable(filtered, totals);
+    }
+
+    function renderDynamicTable(dataToDisplay, periodTotals) {
+      const thead = document.getElementById('historyTableHead');
+      const tbody = document.getElementById('historyTableBody');
+
+      const showPaul = periodTotals.paul > 0;
+      const showLorena = periodTotals.lorena > 0;
+      const showSelene = periodTotals.selene > 0;
+
+      const pendingKeys = new Set(pendingQueue.map(t => t.key));
+
+      let headHTML = `
+        <tr>
+          <th>Fecha</th>
+          <th>📥 Llegaron</th>
+          <th>🔄 Rezago</th>
+          <th>Oskar</th>
+          <th>Damaris</th>
+          <th>Zahory</th>
+          <th>Isabel</th>
+          ${showPaul ? '<th>Paul</th>' : ''}
+          ${showLorena ? '<th>Lorena</th>' : ''}
+          ${showSelene ? '<th>Selene</th>' : ''}
+          <th>Firmados</th>
+          <th>✅ Entreg.</th>
+          <th>⚠️ Anom. Hoy</th>
+          <th>↩️ Dev. Bodega</th>
+          <th>Cuadre</th>
+          <th>Acciones</th>
+        </tr>
+      `;
+      thead.innerHTML = headHTML;
       tbody.innerHTML = '';
-      if (clientDeliveredPackages.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="4" class="empty-message">No hay paquetes entregados a este cliente en el rango seleccionado.</td></tr>`;
+
+      if (dataToDisplay.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="16">No hay registros en este rango.</td></tr>';
         return;
       }
 
-      clientDeliveredPackages.forEach(pkg => {
-        const photoBtnHtml = pkg.evidencePhoto
-          ? `<button class="btn-photo" onclick="showPhotoModal('${pkg.evidencePhoto}')">📷 Ver Foto</button> <button class="btn-upload-photo" onclick="markAsDelivered('${pkg.firebaseKey}', true)">✏️ Cambiar</button>`
-          : `<button class="btn-upload-photo" onclick="markAsDelivered('${pkg.firebaseKey}', true)">📷 Subir Foto</button>`;
+      dataToDisplay.forEach(item => {
+        const llegaron = item.llegaron || 0;
+        const rezago = item.rezagoAyer || 0;
+        const totalDisponible = llegaron + rezago;
 
-        tbody.innerHTML += `
-          <tr>
-            <td><small>${pkg.tracking}</small></td>
-            <td><strong>${pkg.person}</strong></td>
-            <td><span style="color:#16a34a; font-weight:bold;">${formatDate(pkg.signedDate)}</span></td>
-            <td>${photoBtnHtml}</td>
-          </tr>
+        const entregados = (item.oskar || 0) + (item.damaris || 0) + (item.zahory || 0) + (item.isabel || 0) +
+                           (item.paul || 0) + (item.lorena || 0) + (item.selene || 0) + (item.firmados || 0);
+
+        const anomTotal = getAnomTotal(item);
+        const devTotal = getDevTotal(item);
+        const totalJustificado = entregados + anomTotal + devTotal;
+
+        let cuadreBadge = '<span class="badge-na">Sin entrada</span>';
+        if (totalDisponible > 0) {
+          const diff = totalDisponible - totalJustificado;
+          if (diff === 0) {
+            cuadreBadge = '<span class="badge-ok">✅ Cuadrado</span>';
+          } else if (diff > 0) {
+            cuadreBadge = `<span class="badge-diff">Faltan ${diff}</span>`;
+          } else {
+            cuadreBadge = `<span class="badge-diff">Sobran ${Math.abs(diff)}</span>`;
+          }
+        }
+
+        const localTag = pendingKeys.has(item.firebaseKey) ? '<span class="badge-local">📴 Local</span>' : '';
+
+        const anomDetail = (item.anomRechazado || item.anomMalClasificado || item.anomNoEntregado)
+          ? `<br><small style="color:#92400e;">R:${item.anomRechazado||0} M:${item.anomMalClasificado||0} A:${item.anomNoEntregado||0}</small>`
+          : '';
+        const devDetail = (item.devRechazado || item.devMalClasificado || item.devTresVisitas)
+          ? `<br><small style="color:#9f1239;">R:${item.devRechazado||0} M:${item.devMalClasificado||0} 3V:${item.devTresVisitas||0}</small>`
+          : '';
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>${item.date}</strong>${localTag}</td>
+          <td>${llegaron}</td>
+          <td>${rezago}</td>
+          <td>${item.oskar || 0}</td>
+          <td>${item.damaris || 0}</td>
+          <td>${item.zahory || 0}</td>
+          <td>${item.isabel || 0}</td>
+          ${showPaul ? `<td>${item.paul || 0}</td>` : ''}
+          ${showLorena ? `<td>${item.lorena || 0}</td>` : ''}
+          ${showSelene ? `<td>${item.selene || 0}</td>` : ''}
+          <td>${item.firmados || 0}</td>
+          <td><strong>${entregados}</strong></td>
+          <td><strong>${anomTotal}</strong>${anomDetail}</td>
+          <td><strong>${devTotal}</strong>${devDetail}</td>
+          <td>${cuadreBadge}</td>
+          <td>
+            <div class="action-btns">
+              <button class="btn-edit" type="button" onclick="editRecord('${item.firebaseKey}')" title="Editar o completar cierre">✏️</button>
+              <button class="btn-delete" type="button" onclick="deleteRecord('${item.firebaseKey}')" title="Eliminar">🗑️</button>
+            </div>
+          </td>
         `;
+        tbody.appendChild(tr);
       });
     }
+
+    function copyWhatsAppReport() {
+      const start = document.getElementById('startDate').value;
+      const end = document.getElementById('endDate').value;
+
+      let totals = {};
+      allInputIds.forEach(k => totals[k] = 0);
+      let totalAnom = 0;
+      let totalDev = 0;
+
+      currentFilteredRecords.forEach(r => {
+        allInputIds.forEach(k => totals[k] += (r[k] || 0));
+        totalAnom += getAnomTotal(r);
+        totalDev += getDevTotal(r);
+      });
+
+      const grandDelivered = totals.oskar + totals.damaris + totals.zahory + totals.isabel +
+                             totals.paul + totals.lorena + totals.selene + totals.firmados;
+
+      let text = `📦 *CORTE DE PAQUETES*\n📅 Periodo: ${start} al ${end}\n\n`;
+      text += `• Oskar Macías: *${totals.oskar}*\n`;
+      text += `• Damaris Vega: *${totals.damaris}*\n`;
+      text += `• Zahory Garcia: *${totals.zahory}*\n`;
+      text += `• Isabel Villa: *${totals.isabel}*\n`;
+      if (totals.paul > 0) text += `• Paul Chavez: *${totals.paul}*\n`;
+      if (totals.lorena > 0) text += `• Lorena Gutierrez: *${totals.lorena}*\n`;
+      if (totals.selene > 0) text += `• Selene Berreaza: *${totals.selene}*\n`;
+      if (totals.firmados > 0) text += `• Firmados: *${totals.firmados}*\n`;
+
+      text += `\n✅ *TOTAL ENTREGADOS: ${grandDelivered}*\n`;
+      if (totals.llegaron > 0) text += `📥 Llegaron nuevos: ${totals.llegaron}\n`;
+      if (totalAnom > 0) {
+        text += `⚠️ Anomalías registradas: ${totalAnom} (Rech: ${totals.anomRechazado}, Mal Clas: ${totals.anomMalClasificado}, No Entreg: ${totals.anomNoEntregado})\n`;
+      }
+      if (totalDev > 0) {
+        text += `↩️ Devueltos a bodega: ${totalDev} (Rech: ${totals.devRechazado}, Mal Clas: ${totals.devMalClasificado}, 3 Visitas: ${totals.devTresVisitas})\n`;
+      }
+
+      navigator.clipboard.writeText(text).then(() => {
+        alert('✅ Corte copiado. Ya puedes pegarlo en WhatsApp.');
+      }).catch(() => {
+        prompt('Copia este reporte:', text);
+      });
+    }
+
+    function deleteRecord(firebaseKey) {
+      const savedPin = localStorage.getItem('appSecurityPin');
+      if (savedPin) {
+        const entered = prompt('🔒 Ingresa tu PIN para eliminar este registro:');
+        if (entered !== savedPin) {
+          if (entered !== null) alert('PIN incorrecto.');
+          return;
+        }
+      }
+
+      if (confirm('¿Deseas eliminar este registro?')) {
+        records = records.filter(r => r.firebaseKey !== firebaseKey);
+        localStorage.setItem('offlineCacheRecords', JSON.stringify(records));
+
+        if (navigator.onLine && isFirebaseConnected && recordsRef) {
+          recordsRef.child(firebaseKey).remove();
+        } else {
+          enqueueOfflineTask('delete', firebaseKey);
+        }
+        refreshUI();
+      }
+    }
+
+    updateConnectionBadge();
+    updatePinButtonUI();
+    populateFortnightDropdown();
+    loadCurrentFortnight();
   </script>
+
 </body>
 </html>
